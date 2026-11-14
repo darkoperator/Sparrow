@@ -8,7 +8,9 @@
 # It adds --no-fail-fast unless the arguments already choose (--fail-fast / --no-fail-fast), so one run
 # reports every failing test binary instead of stopping at the first.
 #
-# Exit status is cargo's. The log path is printed last; read it when the summary is not enough.
+# The log path is printed first and last. When the run ends, the summary line is also written to
+# <log>.done, so a waiting process checks for that file instead of matching process names.
+# Exit status is cargo's.
 set -uo pipefail
 
 log_dir="${TMPDIR:-/tmp}/sparrow-test-logs"
@@ -20,6 +22,8 @@ case " $* " in
   *" --fail-fast "* | *" --no-fail-fast "*) ;;
   *) args=(--no-fail-fast "${args[@]}") ;;
 esac
+
+echo "== log: $log"
 
 CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}" cargo test "${args[@]}" >"$log" 2>&1
 status=$?
@@ -43,6 +47,8 @@ if grep -Eq '^error(\[E[0-9]+\])?:' "$log"; then
   grep -E -A4 '^error(\[E[0-9]+\])?:' "$log" | head -80
 fi
 
-echo "== cargo passed $passed failed $failed (exit $status)"
+summary="== cargo passed $passed failed $failed (exit $status)"
+echo "$summary"
 echo "== full log: $log"
+echo "$summary" >"$log.done"
 exit "$status"
