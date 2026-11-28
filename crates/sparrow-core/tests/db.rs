@@ -1751,18 +1751,25 @@ fn migration_0034_fixes_only_portal_rows() {
                  ('p2|bob@contoso.example', 1, 'p2', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'a@x.example',
                   'bob@contoso.example', '"Hello"', 'Delivered', '{"message_subject":"\"Hello\""}'),
                  ('h1|bob@contoso.example', 1, 'h1', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'a@x.example',
-                  'bob@contoso.example', '"RE: a, b"', 'Delivered', '{"Subject":"\"RE: a, b\""}');
+                  'bob@contoso.example', '"RE: a, b"', 'Delivered', '{"Subject":"\"RE: a, b\""}'),
+                 ('g1|bob@contoso.example', 1, 'g1', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'a@x.example',
+                  'bob@contoso.example', '"Genuine, quoted"', 'Delivered',
+                  '{"Subject":"\"Genuine, quoted\"","message_subject":"other"}');
                INSERT INTO message_trace_events (record_key, collection_id, event_time, event_id, source_context,
                    subject, raw) VALUES
                  ('e1', 1, TIMESTAMPTZ '2026-08-04 17:53:09+00', 'RECEIVE', 'ctx', '"He said ""hi"""',
                   '{"message_subject":"\"He said \"\"hi\"\"\""}'),
-                 ('e2', 1, TIMESTAMPTZ '2026-08-04 17:53:09+00', 'RECEIVE', 'ctx', '"RE: a, b"', '{"other":"x"}');
+                 ('e2', 1, TIMESTAMPTZ '2026-08-04 17:53:09+00', 'RECEIVE', 'ctx', '"RE: a, b"', '{"other":"x"}'),
+                 ('e3', 1, TIMESTAMPTZ '2026-08-04 17:53:09+00', 'RECEIVE', 'ctx', '"Genuine, quoted"',
+                  '{"Subject":"\"Genuine, quoted\"","message_subject":"other"}');
                INSERT INTO events (source_table, record_key, source, event_time, category, summary) VALUES
                  ('message_trace', 'p1|bob@contoso.example', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'Delivered "RE: a, b"'),
                  ('message_trace', 'p2|bob@contoso.example', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'Delivered "Hello"'),
                  ('message_trace', 'h1|bob@contoso.example', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'Delivered "RE: a, b"'),
+                 ('message_trace', 'g1|bob@contoso.example', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'Delivered "Genuine, quoted"'),
                  ('message_trace_events', 'e1', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'RECEIVE ctx "He said ""hi"""'),
-                 ('message_trace_events', 'e2', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'RECEIVE ctx "RE: a, b"');"#,
+                 ('message_trace_events', 'e2', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'RECEIVE ctx "RE: a, b"'),
+                 ('message_trace_events', 'e3', 'Exchange', TIMESTAMPTZ '2026-08-04 17:53:09+00', 'mail_flow', 'RECEIVE ctx "Genuine, quoted"');"#,
         )
         .unwrap();
     }
@@ -1778,17 +1785,28 @@ fn migration_0034_fixes_only_portal_rows() {
     };
     assert_eq!(
         rows("SELECT message_trace_id || '=' || subject FROM message_trace ORDER BY 1"),
-        vec!["h1=\"RE: a, b\"", "p1=RE: a, b", "p2=\"Hello\""]
+        vec![
+            "g1=\"Genuine, quoted\"",
+            "h1=\"RE: a, b\"",
+            "p1=RE: a, b",
+            "p2=\"Hello\""
+        ]
     );
     assert_eq!(
         rows("SELECT record_key || '=' || subject FROM message_trace_events ORDER BY 1"),
-        vec!["e1=He said \"hi\"", "e2=\"RE: a, b\""]
+        vec![
+            "e1=He said \"hi\"",
+            "e2=\"RE: a, b\"",
+            "e3=\"Genuine, quoted\""
+        ]
     );
     assert_eq!(
         rows("SELECT record_key || '=' || summary FROM events ORDER BY 1"),
         vec![
             "e1=RECEIVE ctx He said \"hi\"",
             "e2=RECEIVE ctx \"RE: a, b\"",
+            "e3=RECEIVE ctx \"Genuine, quoted\"",
+            "g1|bob@contoso.example=Delivered \"Genuine, quoted\"",
             "h1|bob@contoso.example=Delivered \"RE: a, b\"",
             "p1|bob@contoso.example=Delivered RE: a, b",
             "p2|bob@contoso.example=Delivered \"Hello\"",

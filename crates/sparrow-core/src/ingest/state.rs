@@ -470,7 +470,7 @@ fn update_existing(
 
 /// `mailbox_audit_legacy`: `items_paired`, `subjects` and `internet_message_ids` are one unit. Filling
 /// `items_paired` alone would vouch for lists an older build wrote misaligned, so the three are replaced together,
-/// and only when the stored row is unpaired (`items_paired` NULL) and the incoming copy of the same record is paired
+/// and only when the stored row is unpaired (`items_paired` not TRUE) and the incoming copy of the same record is paired
 /// (TRUE). Returns the SQL condition (over the stored row `t` and the staged values `p`) and the member indexes.
 fn pairing_group(t: &str, cols: &[&Col]) -> Option<(String, Vec<usize>)> {
     if t != "mailbox_audit_legacy" {
@@ -480,7 +480,7 @@ fn pairing_group(t: &str, cols: &[&Col]) -> Option<(String, Vec<usize>)> {
     let paired = idx("items_paired")?;
     let members = vec![paired, idx("subjects")?, idx("internet_message_ids")?];
     Some((
-        format!("(t.items_paired IS NULL AND p.v{paired} = 'true')"),
+        format!("(t.items_paired IS NOT TRUE AND p.v{paired} = 'true')"),
         members,
     ))
 }

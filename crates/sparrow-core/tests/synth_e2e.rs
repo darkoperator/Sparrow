@@ -1532,6 +1532,13 @@ fn a_read_without_trace_takes_its_subject_from_the_record() {
         .filter(|i| i.category == Category::MailRead && i.action == "read")
         .collect();
     assert!(reads.len() > 1, "no read items for {victim}");
+    let read_ids: std::collections::BTreeSet<&str> =
+        reads.iter().filter_map(|r| r.item_id.as_deref()).collect();
+    let burst_ids: std::collections::BTreeSet<&str> = subjects.keys().map(String::as_str).collect();
+    assert_eq!(
+        read_ids, burst_ids,
+        "the reads must cover exactly the burst's messages"
+    );
     for r in &reads {
         let id = r
             .item_id

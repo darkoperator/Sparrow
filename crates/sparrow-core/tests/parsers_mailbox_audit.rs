@@ -385,6 +385,26 @@ fn a_paired_row_is_not_overwritten_by_fill_missing() {
 }
 
 #[test]
+fn a_stored_false_row_is_upgraded_by_a_paired_copy() {
+    let mut case = ingest_one(three_entries());
+    case.conn()
+        .execute_batch(
+            "UPDATE mailbox_audit_legacy SET items_paired = FALSE, subjects = ['old'],
+               internet_message_ids = ['<old@x>'] WHERE operation = 'HardDelete'",
+        )
+        .unwrap();
+    reingest(&mut case, three_entries());
+    assert_eq!(
+        lists_of(&case, "HardDelete"),
+        (
+            "[<a@x>, NULL, <c@x>]".to_string(),
+            "[S1, S2, NULL]".to_string(),
+            Some(true)
+        )
+    );
+}
+
+#[test]
 fn an_unpaired_row_is_not_given_a_flag_alone() {
     let mut case = ingest_one(three_entries());
     case.conn()
