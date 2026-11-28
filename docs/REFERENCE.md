@@ -858,7 +858,7 @@ report lists as "Malicious".
   (`mail_items_accessed` or `mailbox_audit_legacy` for mail read, `mail_send` for mail sent, `ual` otherwise; `none`
   when the case has no row). A zero is "none seen" only when the source was collected, or partial and the capture holds
   the category's operations for that account; otherwise the tile gives the status. Mail read is partial when
-  MailItemsAccessed was throttled for the account (the per-message list is incomplete), and mail read or sent are
+  MailItemsAccessed was throttled for the account (the per-message list is incomplete; the gap names the first throttled record's time and the 24 hours after it, and each throttled item carries the CSV's `throttled` column), and mail read or sent are
   partial when the account's mailbox (`mailboxes`) has an audit bypass or does not audit the action for its owner. Every account lists the gaps
   Microsoft never logs (Teams app reads, Outlook-synced mail, attachments opened in Outlook/OWA, Exchange searches
   without Audit Premium).

@@ -445,6 +445,8 @@ export interface AccessItem {
   item_id: string | null;
   /** The client string the record names (ClientInfoString or UserAgent). */
   client: string | null;
+  /** MailItemsAccessed was throttled when this record was written: the mailbox may have been read beyond the listed messages. */
+  throttled: boolean;
   /** `<source_table>:<record_key>`, as `sparrow mark flag --row` takes it. */
   row: string;
 }

@@ -132,6 +132,13 @@ describe("AccessView for an account", () => {
     expect(td?.getAttribute("title")).toBe("app-9\nClient=OWA");
   });
 
+  it("marks_a_throttled_read_and_only_that", async () => {
+    load(account({ items: [item({ record_key: "t1", throttled: true }), item({ record_key: "t2", item: "Other", throttled: false })] }));
+    render(<AccessView scope={{ kind: "account", value: A }} />);
+    const table = await screen.findByRole("table", { name: "Emails read" });
+    expect(within(table).getAllByText("throttled: treat the mailbox as fully read")).toHaveLength(1);
+  });
+
   it("renders_duplicate_looking_rows_each", async () => {
     const twin = item({ category: "copilot", record_key: "c1", item: "Q3.docx", location: null, action: "Read" });
     load(account({ items: [twin, { ...twin }] }));

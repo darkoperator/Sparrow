@@ -2798,6 +2798,127 @@ fn report_is_unchanged_for_the_app() {
     );
 }
 
+/// A parent-less `mail_items_accessed` row in its stored shape (record_id NULL; item_key, event_time, user_upn and
+/// client_ip describe the access), attributed through an `events` row.
+fn direct_mia(
+    case: &Case,
+    key: &'static str,
+    imid: Option<&str>,
+    throttled: Option<bool>,
+    secs: i64,
+) {
+    let mut f = json!({"item_key": key, "item_ordinal": 0, "access_type": "bind", "folder_path": "\\Inbox",
+                       "internet_message_id": imid, "size_bytes": 10, "client_ip": IP, "user_upn": JDOE,
+                       "event_time": ts(t0() + Duration::seconds(secs))});
+    if let Some(t) = throttled {
+        f["is_throttled"] = json!(t);
+    }
+    insert_row(case, "mail_items_accessed", "contoso", f);
+    put(
+        case,
+        &Ev {
+            table: "mail_items_accessed",
+            key,
+            actor: Some(JDOE),
+            owner: Some(JDOE),
+            ip: Some(IP),
+            at: secs,
+            ..Ev::default()
+        },
+    );
+}
+
+#[test]
+fn a_throttled_read_is_marked_and_dated() {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "MailItemsAccessed",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        json!({}),
+    );
+    insert_row(
+        &case,
+        "mail_items_accessed",
+        "contoso",
+        json!({"record_id": R1, "item_ordinal": 0, "access_type": "bind",
+        "folder_path": "\\Inbox", "internet_message_id": "<a@x>", "size_bytes": 10, "is_throttled": true}),
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    availability(&case, "mail_items_accessed", "collected");
+    assert!(items_of(&case, Category::MailRead)[0].throttled);
+    let r = access::report(case.conn(), Some(JDOE)).unwrap();
+    assert!(
+        r.accounts[0].gaps.iter().any(|g| g.contains(
+            "MailItemsAccessed was throttled for this account from 2026-09-01T10:00:00Z: Microsoft stops logging individual messages for 24 hours, so treat every message in the mailbox as read until 2026-09-02T10:00:00Z"
+        )),
+        "{:?}",
+        r.accounts[0].gaps
+    );
+}
+
+#[test]
+fn a_throttled_direct_mia_row_is_partial() {
+    let case = Case::in_memory().unwrap();
+    direct_mia(&case, "k1", Some("<a@x>"), Some(true), 0);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    availability(&case, "mail_items_accessed", "collected");
+    assert!(items_of(&case, Category::MailRead)[0].throttled);
+    let r = access::report(case.conn(), Some(JDOE)).unwrap();
+    let t = tile(&r.accounts[0], Category::MailRead);
+    assert_eq!(t.coverage.status, "partial");
+    assert!(
+        r.accounts[0]
+            .gaps
+            .iter()
+            .any(|g| g.contains("from 2026-09-01T10:00:00Z")),
+        "{:?}",
+        r.accounts[0].gaps
+    );
+}
+
+#[test]
+fn unthrottled_and_unknown_reads_are_not_throttled() {
+    let case = Case::in_memory().unwrap();
+    direct_mia(&case, "k1", Some("<a@x>"), Some(false), 0);
+    direct_mia(&case, "k2", Some("<b@x>"), None, 1);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    availability(&case, "mail_items_accessed", "collected");
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 2, "{reads:?}");
+    assert!(reads.iter().all(|i| !i.throttled));
+    let r = access::report(case.conn(), Some(JDOE)).unwrap();
+    assert_eq!(
+        tile(&r.accounts[0], Category::MailRead).coverage.status,
+        "collected"
+    );
+}
+
+#[test]
+fn a_throttled_sighting_hidden_by_dedup_still_dates_the_gap() {
+    let case = Case::in_memory().unwrap();
+    direct_mia(&case, "k1", Some("<a@x>"), Some(false), 0);
+    direct_mia(&case, "k2", Some("<a@x>"), Some(true), 60);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    availability(&case, "mail_items_accessed", "collected");
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1, "{reads:?}");
+    assert!(!reads[0].throttled);
+    let r = access::report(case.conn(), Some(JDOE)).unwrap();
+    assert!(
+        r.accounts[0]
+            .gaps
+            .iter()
+            .any(|g| g.contains("from 2026-09-01T10:01:00Z")),
+        "{:?}",
+        r.accounts[0].gaps
+    );
+}
+
 #[test]
 fn csv_has_the_basis_column() {
     let case = preview_case();
@@ -2808,7 +2929,8 @@ fn csv_has_the_basis_column() {
         &adhoc(ValueKind::Ip, "198.51.100.77"),
     )
     .unwrap();
-    assert_eq!(CSV_COLUMNS.len(), 21);
+    assert_eq!(CSV_COLUMNS.len(), 22);
+    assert_eq!(CSV_COLUMNS[21], "throttled");
     assert_eq!(CSV_COLUMNS[18], "basis");
     assert_eq!(CSV_COLUMNS[19], "item_id");
     assert_eq!(CSV_COLUMNS[20], "client");
