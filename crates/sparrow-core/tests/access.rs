@@ -3239,3 +3239,96 @@ fn every_emitted_row_is_one_mark_flag_accepts() {
     )
     .expect("every emitted row is an event of the case");
 }
+
+#[test]
+fn a_sent_message_in_ual_and_legacy_keeps_its_details() {
+    let case = Case::in_memory().unwrap();
+    send_ev(
+        &case,
+        json!({"InternetMessageId": "<s@x>", "SizeInBytes": 2048, "ParentFolder": {"Path": "\\Sent Items"},
+               "Attachments": "inv.pdf (1024b)", "Recipients": [{"Address": "b@x.example"}]}),
+    );
+    // The same Send at the same second in the legacy audit; on a tie the legacy row sorts first and is the one kept.
+    legacy(&case, "mal-1", "Send", &["<s@x>"], &["Wire"]);
+    let sent = items_of(&case, Category::MailSent);
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    let s = &sent[0];
+    assert_eq!(s.location.as_deref(), Some("\\Sent Items"));
+    assert_eq!(s.size_bytes, Some(2048));
+    assert_eq!(s.attachments.as_deref(), Some("inv.pdf (1024b)"));
+    assert_eq!(s.to.as_deref(), Some("b@x.example"));
+}
+
+#[test]
+fn two_throttled_windows_extend_the_gap() {
+    let case = Case::in_memory().unwrap();
+    direct_mia(&case, "k1", Some("<a@x>"), Some(true), 0);
+    direct_mia(&case, "k2", Some("<b@x>"), Some(true), 4 * 86_400);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    availability(&case, "mail_items_accessed", "collected");
+    let r = access::report(case.conn(), Some(JDOE)).unwrap();
+    assert!(
+        r.accounts[0].gaps.iter().any(|g| g.contains(
+            "MailItemsAccessed was throttled for this account from 2026-09-01T10:00:00Z to 2026-09-05T10:00:00Z: Microsoft stops logging individual messages for 24 hours after each, so treat every message in the mailbox as read until 2026-09-06T10:00:00Z"
+        )),
+        "{:?}",
+        r.accounts[0].gaps
+    );
+}
+
+#[test]
+fn empty_recipient_addresses_are_dropped() {
+    let case = Case::in_memory().unwrap();
+    send_ev(
+        &case,
+        json!({"InternetMessageId": "<s@x>", "Recipients": [{"Address": ""}, {"Address": "B@x"}]}),
+    );
+    let s = &items_of(&case, Category::MailSent)[0];
+    assert_eq!(s.to.as_deref(), Some("b@x"));
+}
+
+#[test]
+fn csv_neutralises_attachment_names() {
+    let case = Case::in_memory().unwrap();
+    send_ev(
+        &case,
+        json!({"InternetMessageId": "<s@x>", "Attachments": "=cmd (1b)"}),
+    );
+    let (csv, _) = exported(&case);
+    let mut r = csv::Reader::from_reader(csv.trim_start_matches('\u{feff}').as_bytes());
+    let rec = r.records().next().unwrap().unwrap();
+    let at = CSV_COLUMNS
+        .iter()
+        .position(|c| *c == "attachments")
+        .unwrap();
+    assert_eq!(&rec[at], "'=cmd (1b)");
+}
+
+#[test]
+fn the_csv_throttled_cell_is_true_or_empty() {
+    let case = Case::in_memory().unwrap();
+    direct_mia(&case, "k1", Some("<a@x>"), Some(true), 0);
+    direct_mia(&case, "k2", Some("<b@x>"), Some(false), 1);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let (csv, _) = exported(&case);
+    let mut r = csv::Reader::from_reader(csv.trim_start_matches('\u{feff}').as_bytes());
+    let at = CSV_COLUMNS.iter().position(|c| *c == "throttled").unwrap();
+    let cells: Vec<String> = r.records().map(|r| r.unwrap()[at].to_string()).collect();
+    assert_eq!(cells, vec!["true", ""]);
+}
+
+#[test]
+fn sent_size_falls_back_to_the_trace_size() {
+    let case = Case::in_memory().unwrap();
+    send_ev(&case, json!({"InternetMessageId": "<s@x>"}));
+    insert_row(
+        &case,
+        "message_trace",
+        "contoso",
+        json!({"record_key": "mt-s", "internet_message_id": "<s@x>", "sender": JDOE,
+               "recipient": "cfo@contoso.example", "subject": "Wire", "size_bytes": 4096,
+               "received": ts(t0() - Duration::seconds(5))}),
+    );
+    let s = &items_of(&case, Category::MailSent)[0];
+    assert_eq!(s.size_bytes, Some(4096));
+}

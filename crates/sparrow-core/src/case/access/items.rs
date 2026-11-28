@@ -116,8 +116,9 @@ fn mail_sql() -> String {
                u.user_agent AS client, json_extract_string(u.audit_data, '$.Item.ParentFolder.Path') AS folder, \
                TRY_CAST(json_extract_string(u.audit_data, '$.Item.SizeInBytes') AS BIGINT) AS size, \
                json_extract_string(u.audit_data, '$.Item.Attachments') AS attachments, \
-               nullif(array_to_string(list_sort(list_distinct(list_transform( \
-                 json_extract_string(u.audit_data, '$.Item.Recipients[*].Address'), x -> lower(x)))), '; '), '') AS arcpts \
+               nullif(array_to_string(list_sort(list_distinct(list_filter(list_transform( \
+                 json_extract_string(u.audit_data, '$.Item.Recipients[*].Address'), lambda x: lower(x)), \
+                 lambda x: x IS NOT NULL AND x <> ''))), '; '), '') AS arcpts \
              FROM {UAL} WHERE u.operation IN ('Send', 'SendAs', 'SendOnBehalf') \
            UNION ALL \
            SELECT a.account, a.attribution, a.event_time, l.operation, l.subjects[x.i], l.internet_message_ids[x.i], \
@@ -129,7 +130,12 @@ fn mail_sql() -> String {
                len(coalesce(l.subjects, [])), 1) + 1)) AS i) x), \
          sent AS ( \
            SELECT * EXCLUDE (rn) FROM ( \
-             SELECT *, CASE WHEN imid IS NULL THEN 1 ELSE row_number() OVER (PARTITION BY account, imid \
+             SELECT * REPLACE ( \
+                 coalesce(folder, CASE WHEN imid IS NOT NULL THEN max(folder) OVER (PARTITION BY account, imid) END) AS folder, \
+                 coalesce(size, CASE WHEN imid IS NOT NULL THEN max(size) OVER (PARTITION BY account, imid) END) AS size, \
+                 coalesce(attachments, CASE WHEN imid IS NOT NULL THEN max(attachments) OVER (PARTITION BY account, imid) END) AS attachments, \
+                 coalesce(arcpts, CASE WHEN imid IS NOT NULL THEN max(arcpts) OVER (PARTITION BY account, imid) END) AS arcpts), \
+               CASE WHEN imid IS NULL THEN 1 ELSE row_number() OVER (PARTITION BY account, imid \
                ORDER BY basis, attribution = 'time', event_time, source_table, record_key) END AS rn \
                FROM sent_raw) \
            WHERE rn = 1), \
@@ -192,7 +198,11 @@ fn rest_sql() -> String {
                  CASE sh.link_type WHEN 'anonymous' THEN 'anonymous link' WHEN 'company' THEN 'company link' \
                    WHEN 'specific_people' THEN 'specific-people link' END, \
                  CASE WHEN sh.permission IN ('view', 'edit') THEN CAST(sh.permission AS VARCHAR) END), '') || ')', ''), \
-               '; ') AS targets \
+               '; ' ORDER BY coalesce(sh.target_email, sh.target_user, 'someone') \
+               || coalesce(' (' || nullif(concat_ws(', ', CASE WHEN sh.is_external THEN 'external' END, \
+                 CASE sh.link_type WHEN 'anonymous' THEN 'anonymous link' WHEN 'company' THEN 'company link' \
+                   WHEN 'specific_people' THEN 'specific-people link' END, \
+                 CASE WHEN sh.permission IN ('view', 'edit') THEN CAST(sh.permission AS VARCHAR) END), '') || ')', '')) AS targets \
              FROM sharing_events sh WHERE sh.record_id IN (SELECT rid FROM attributed_ual) GROUP BY 1), \
          files AS ( \
            SELECT a.account, 'file' AS category, {common} AS accessed, u.operation AS action, f.file_name AS item, \

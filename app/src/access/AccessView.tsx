@@ -127,12 +127,15 @@ const appTitle = (i: AccessItem) => {
   return parts.length ? parts.map(displaySafe).join("\n") : undefined;
 };
 
+/** A plain file is the usual object type, so only another one is worth a line (the CSV keeps every type). */
+const shownType = (i: AccessItem) => (i.object_type === "file" ? null : i.object_type);
+
 const ACCESS_COLUMNS: Record<string, ViewColumn<AccessItem>> = {
   account: { id: "account", label: "Account", value: (i) => i.account },
   accessed: { id: "accessed", label: "Accessed (UTC)", value: (i) => i.accessed, kind: "date" },
   action: { id: "action", label: "Action", value: (i) => i.action },
   app: { id: "app", label: "App", value: appText },
-  item: { id: "item", label: "Item", value: (i) => i.item },
+  item: { id: "item", label: "Item", value: (i) => i.item ?? i.item_id },
   location: { id: "location", label: "Location", value: (i) => i.location },
   from: { id: "from", label: "From", value: (i) => i.from },
   to: { id: "to", label: "To", value: (i) => i.to },
@@ -184,10 +187,10 @@ function ItemTable({ category, items, preview, showAccount }: { category: Access
                 <td title={appTitle(i)}>{cell(appText(i))}</td>
                 <td>
                   {i.item === null && i.item_id ? <span className="mono">{displaySafe(i.item_id)}</span> : cell(i.item)}
-                  {i.item !== null && i.item_id && <div className="meta mono">{displaySafe(i.item_id)}</div>}
+                  {i.item !== null && i.item_id && i.item_id !== i.item && <div className="meta mono">{displaySafe(i.item_id)}</div>}
                   {i.note && <div className="meta">{displaySafe(i.note)}</div>}
                   {i.attachments && <div className="meta">attachments: {displaySafe(i.attachments)}</div>}
-                  {(i.object_type || i.device) && <div className="meta">{[i.object_type, i.device].filter((v) => v).map((v) => displaySafe(v as string)).join(" · ")}</div>}
+                  {(shownType(i) || i.device) && <div className="meta">{[shownType(i), i.device].filter((v) => v).map((v) => displaySafe(v as string)).join(" · ")}</div>}
                   {i.throttled && <div className="meta">throttled: treat the mailbox as fully read</div>}
                 </td>
                 <td>{cell(i.location)}</td>

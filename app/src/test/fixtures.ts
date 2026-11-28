@@ -483,7 +483,7 @@ export function accessReport(): AccessReport {
         throw new Error(`fixture access_report.accounts[${i}].items[${j}]: unknown category or attribution`);
       if (!BASES.includes(t.basis as Basis)) throw new Error(`fixture access_report.accounts[${i}].items[${j}]: unknown basis`);
     });
-    (a.items as unknown[]).forEach((t, j) => need(`access_report.accounts[${i}].items[${j}]`, t, ["account", "category", "attribution", "accessed", "action", "item", "location", "from", "to", "size_bytes", "item_time", "app", "ip", "session_id", "owner", "note", "source", "source_table", "record_key", "basis", "item_id", "client", "throttled", "attachments", "object_type", "device", "row"]));
+    (a.items as unknown[]).forEach((t, j) => need(`access_report.accounts[${i}].items[${j}]`, t, ["account", "category", "attribution", "accessed", "action", "item", "location", "from", "to", "size_bytes", "item_time", "app", "app_name", "ip", "session_id", "owner", "note", "source", "source_table", "record_key", "basis", "item_id", "client", "throttled", "attachments", "object_type", "device", "row"]));
   });
   return v as unknown as AccessReport;
 }

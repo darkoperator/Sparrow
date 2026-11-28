@@ -832,7 +832,7 @@ report lists as "Malicious".
   match; a message seen several times is listed as its accepted sighting when it has one, so a preview's accepted
   items are exactly the reviewed report's), and when any is not `accepted` the report is a preview: `"preview": true` in JSON, a first line `PREVIEW:
   includes pending or ad-hoc scope; not the reviewed report` in the text, the CSV message and the Markdown, scope lines
-  prefixed `PENDING` / `AD-HOC`, and the CSV's `basis` column (after it come `item_id`, the InternetMessageId or the file, attachment, Teams message or object id, and `client`, the client string the record names). Without these options (and in the app's export
+  prefixed `PENDING` / `AD-HOC`, and the CSV's `basis` column (after it come `item_id`, the InternetMessageId or the file, attachment, Teams message or object id; `client`, the client string the record names; `throttled`, `true` for a read Exchange marked throttled and empty otherwise; `attachments`, the attachment names of a sent message; `object_type`, a file event's item type (file, folder, ...); and `device`, the device name a file event names). Without these options (and in the app's export
   menu) the report is the reviewed one.
 - **By time.** A record of the account with no IP and no Entra session (Teams Graph reads, most Copilot records) is
   attributed `time` when it falls in a window of the account's malicious activity: per flagged value, bursts of its
@@ -840,8 +840,8 @@ report lists as "Malicious".
   unflagged IP or session never is. Time never adds an account. Tiles count `direct · by time` separately.
 - **Categories.** `mail_read` (MailItemsAccessed Bind items, one per message and account, direct winning, subject,
   sender, recipients and sent time from the message trace; Sync rows are `synced` folder items), `mail_sent` (Send,
-  SendAs, SendOnBehalf; UAL and legacy mailbox audit), `attachment` (AttachmentAccess: Graph only), `file` (a
-  `file_events` or `sharing_events` child; sharing targets in the note), `teams` (workload MicrosoftTeams),
+  SendAs, SendOnBehalf; UAL and legacy mailbox audit; the audit gives the folder, size and attachments, and its recipients stand in for `to` when the message trace has none, the trace size when the audit has none), `attachment` (AttachmentAccess: Graph only), `file` (a
+  `file_events` or `sharing_events` child; sharing targets in the note, each with its qualifiers, e.g. `shared with x@evil.example (external, specific-people link)` or `shared with someone (anonymous link, edit)`; a sent message seen in both the UAL and the legacy mailbox audit keeps the UAL details), `teams` (workload MicrosoftTeams),
   `copilot` (one item per `CopilotEventData.AccessedResources` entry, or one `prompt`), `other` (everything else but
   sign-ins and mail flow). Someone else's data reached through the account (a delegated or shared mailbox, send as)
   stays under the account, with `owner` and a `note` ("in mailbox ...", "sent as ...").
@@ -858,7 +858,7 @@ report lists as "Malicious".
   (`mail_items_accessed` or `mailbox_audit_legacy` for mail read, `mail_send` for mail sent, `ual` otherwise; `none`
   when the case has no row). A zero is "none seen" only when the source was collected, or partial and the capture holds
   the category's operations for that account; otherwise the tile gives the status. Mail read is partial when
-  MailItemsAccessed was throttled for the account (the per-message list is incomplete; the gap names the first throttled record's time and the 24 hours after it, and each throttled item carries the CSV's `throttled` column), and mail read or sent are
+  MailItemsAccessed was throttled for the account (the per-message list is incomplete; the gap names the first throttled record's time and the 24 hours after it, or, when the account was throttled more than once, the first and last throttled times and the 24 hours after the last, and each throttled item carries the CSV's `throttled` column), and mail read or sent are
   partial when the account's mailbox (`mailboxes`) has an audit bypass or does not audit the action for its owner. Every account lists the gaps
   Microsoft never logs (Teams app reads, Outlook-synced mail, attachments opened in Outlook/OWA, Exchange searches
   without Audit Premium).

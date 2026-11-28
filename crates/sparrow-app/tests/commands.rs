@@ -3010,7 +3010,7 @@ fn read_csv(path: &Path) -> Vec<Vec<String>> {
     let text = text.strip_prefix('\u{feff}').unwrap();
     let mut r = csv::ReaderBuilder::new()
         .has_headers(false)
-        .from_reader(text.as_bytes());
+        .from_reader(text.trim_start_matches('\u{feff}').as_bytes());
     r.records()
         .map(|x| x.unwrap().iter().map(String::from).collect())
         .collect()
@@ -5411,8 +5411,8 @@ fn access_preview_includes_pending_and_adhoc() {
     let account = r.accounts[0].account.clone();
     export_access_csv(&state, &csv, Some(&account), Some(&what_if)).unwrap();
     let text = std::fs::read_to_string(&csv).unwrap();
-    assert!(text.lines().next().unwrap().ends_with(",basis"));
-    assert!(text.lines().skip(1).all(|l| l.ends_with(",adhoc")));
+    assert_eq!(basis_column(&text)[0], "basis");
+    assert!(basis_column(&text).iter().skip(1).all(|b| b == "adhoc"));
 }
 
 #[test]
@@ -5552,8 +5552,9 @@ fn access_what_if_without_accepted_ignores_the_cases_flags() {
     let csv = tmp.path().join("what-if.csv");
     export_access_csv(&state, &csv, None, Some(&only_b)).unwrap();
     let text = std::fs::read_to_string(&csv).unwrap();
-    assert!(text.lines().count() > 1);
-    assert!(text.lines().skip(1).all(|l| l.ends_with(",adhoc")));
+    let basis = basis_column(&text);
+    assert!(basis.len() > 1);
+    assert!(basis.iter().skip(1).all(|b| b == "adhoc"));
 }
 
 #[test]
@@ -5836,4 +5837,17 @@ fn collection_status_is_none_without_gaps() {
             .is_none()
     );
     case_close(&state).unwrap();
+}
+
+/// The `basis` column of an access CSV, header first, found by name (it is not the last column).
+fn basis_column(text: &str) -> Vec<String> {
+    let mut rdr = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .from_reader(text.trim_start_matches('\u{feff}').as_bytes());
+    let mut rows = rdr.records().map(|r| r.unwrap());
+    let head = rows.next().unwrap();
+    let at = head.iter().position(|c| c == "basis").unwrap();
+    std::iter::once(head.get(at).unwrap().to_string())
+        .chain(rows.map(|r| r.get(at).unwrap().to_string()))
+        .collect()
 }

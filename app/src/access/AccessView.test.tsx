@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AccessAccount, AccessReport } from "../api";
@@ -122,6 +122,37 @@ describe("AccessView for an account", () => {
     const row = within(table).getAllByRole("row")[1];
     expect(within(row).getByText("<a@x>")).toBeInTheDocument();
     expect(row.querySelector('td[title="Client=OWA;Mozilla/5.0"]')).not.toBeNull();
+  });
+
+  it("the_item_column_filter_finds_a_subjectless_item_by_its_message_id", async () => {
+    load(account({ items: [item({ record_key: "a", item: null, item_id: "<a@x>" }), item({ record_key: "b", item: "Q3 invoices" })] }));
+    render(<AccessView scope={{ kind: "account", value: A }} />);
+    const table = await screen.findByRole("table", { name: "Emails read" });
+    expect(within(table).getAllByRole("row").slice(1)).toHaveLength(2);
+    fireEvent.contextMenu(within(table).getByRole("columnheader", { name: /Item/ }));
+    const panel = screen.getByRole("group", { name: "Filter Item" });
+    fireEvent.change(within(panel).getByRole("textbox", { name: "Contains" }), { target: { value: "<a@x>" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Apply" }));
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByText("<a@x>")).toBeInTheDocument();
+  });
+
+  it("shows_the_message_id_once_when_the_item_is_the_id", async () => {
+    load(account({ items: [item({ category: "other", record_key: "o1", item: "<o@x>", item_id: "<o@x>" })] }));
+    render(<AccessView scope={{ kind: "account", value: A }} />);
+    expect(await screen.findAllByText("<o@x>")).toHaveLength(1);
+  });
+
+  it("hides_a_plain_file_type_but_shows_a_folder_with_the_device", async () => {
+    load(account({ items: [
+      item({ category: "file", record_key: "f1", item: "a.docx", object_type: "file", device: "LAPTOP-1" }),
+      item({ category: "file", record_key: "f2", item: "dir", object_type: "folder", device: null }),
+    ] }));
+    render(<AccessView scope={{ kind: "account", value: A }} />);
+    expect(await screen.findByText("LAPTOP-1")).toBeTruthy();
+    expect(screen.queryByText("file · LAPTOP-1")).toBeNull();
+    expect(screen.getByText("folder")).toBeTruthy();
   });
 
   it("puts_a_real_newline_between_the_app_id_and_the_client_in_the_tooltip", async () => {
