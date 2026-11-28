@@ -11,7 +11,9 @@ use crate::ingest::parser::{ArtifactParser, ParserRegistry};
 use crate::ingest::progress::SAVING_RECORDS;
 use crate::normalize::fields::{Cell, Rec};
 use crate::normalize::net::{normalize_ip, normalize_upn};
-use crate::parsers::message_trace::{COLS as TRACE_COLS, message_trace_key, received_cells};
+use crate::parsers::message_trace::{
+    COLS as TRACE_COLS, message_trace_key, received_cells, unwrap_portal_subject,
+};
 use crate::parsers::records::{
     RecordEvent, RecordFormat, SourceRecord, for_each_record, holds_placeholder,
     placeholder_message,
@@ -168,7 +170,10 @@ fn event_cells(rec: &Rec, recipients: &[String]) -> Vec<Cell> {
     .set("total_bytes", Cell::int(rec.int("total_bytes")))
     .set("recipient_count", Cell::int(rec.int("recipient_count")))
     .set("reference", Cell::text(rec.text("reference")))
-    .set("subject", Cell::text(rec.text("message_subject")))
+    .set(
+        "subject",
+        Cell::text(rec.text("message_subject").map(unwrap_portal_subject)),
+    )
     .set("return_path", Cell::text(rec.text("return_path")))
     .set("message_info", Cell::text(rec.text("message_info")))
     .set("directionality", Cell::text(rec.text("directionality")))
@@ -191,7 +196,7 @@ fn event_of(record: usize, rec: &Rec, recipients: Vec<String>) -> Event {
         time_text,
         event_id: rec.text("event_id"),
         sender: upn(rec.text("sender_address")),
-        subject: rec.text("message_subject"),
+        subject: rec.text("message_subject").map(unwrap_portal_subject),
         internet_message_id: rec.text("message_id"),
         direction: rec.text("directionality"),
         connector_id: rec.text("connector_id"),

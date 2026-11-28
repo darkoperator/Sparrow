@@ -521,3 +521,67 @@ fn a_file_of_only_unreadable_records_records_them_and_loads_nothing() {
     );
     assert_eq!(count(&case, "SELECT count(*) FROM message_trace"), 0);
 }
+
+/// A portal summary file holding one message whose subject is `subject`, ingested; the stored subject and whether
+/// `raw` still holds the CSV's own text.
+fn portal_subject(subject: &str) -> (String, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("exports");
+    let line = csv_line(&[
+        "2026-09-01T10:20:00.0000000Z",
+        ALICE,
+        "a@fabrikam.example##Delivered",
+        subject,
+        "2048",
+        "<m3@contoso.example>",
+        TRACE,
+        "203.0.113.10",
+        "Originating",
+        "",
+        "Normal",
+    ]);
+    let csv = csv_line(SUMMARY_HEADER) + &line;
+    fixtures::write(&root, SUMMARY, &fixtures::utf16le_no_bom(&csv));
+    let (case, report) = ingest(dir.path());
+    assert!(!report.has_errors(), "{report:#?}");
+    (
+        text(&case, "SELECT subject FROM message_trace"),
+        text(
+            &case,
+            "SELECT json_extract_string(raw, '$.message_subject') FROM message_trace",
+        ),
+    )
+}
+
+#[test]
+fn portal_trace_subjects_are_unwrapped() {
+    let (stored, raw) = portal_subject("\"RE: a, b\"");
+    assert_eq!(stored, "RE: a, b");
+    // The stored raw keeps the parsed CSV value, the key migration 0034 finds portal rows by.
+    assert_eq!(raw, "\"RE: a, b\"");
+    let (stored, _) = portal_subject("\"He said \"\"hi\"\"\"");
+    assert_eq!(stored, "He said \"hi\"");
+}
+
+#[test]
+fn a_quoted_subject_without_comma_or_doubled_quote_is_kept() {
+    assert_eq!(portal_subject("\"Hello\"").0, "\"Hello\"");
+    assert_eq!(portal_subject("\"a\"b\"").0, "\"a\"b\"");
+    assert_eq!(portal_subject("plain, with comma").0, "plain, with comma");
+}
+
+#[test]
+fn non_portal_trace_subjects_are_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = capture(dir.path());
+    let rel = format!("{ALICE}/Message_Trace_{ALICE}.json");
+    let mut rec = hawk_trace(Some(TRACE), "x@fabrikam.example");
+    rec["Subject"] = json!("\"RE: a, b\"");
+    fixtures::write(&root, &rel, fixtures::ps_json(&json!([rec])).as_bytes());
+    let (case, report) = ingest(dir.path());
+    assert!(!report.has_errors(), "{report:#?}");
+    assert_eq!(
+        text(&case, "SELECT subject FROM message_trace"),
+        "\"RE: a, b\""
+    );
+}

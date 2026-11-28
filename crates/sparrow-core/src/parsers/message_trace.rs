@@ -101,6 +101,21 @@ pub(crate) fn received_cells(c: &mut CellRow, time: Option<String>) {
     .set("received", Cell::time(time));
 }
 
+/// A portal export subject without the extra quoting Microsoft's CSV writer adds: a subject holding a comma or a
+/// quote is CSV-quoted twice, so after one parse it still starts and ends with a literal `"`. Unwrapped only when
+/// it has at least two characters, starts and ends with `"`, and the inner text holds `,` or `""`; the doubled
+/// quotes then become single ones. A genuinely quoted subject (`"Hello"`, `"a"b"`) stays as written. Portal formats
+/// only: Hawk and Invictus subjects are never passed through here.
+pub(crate) fn unwrap_portal_subject(s: String) -> String {
+    if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') {
+        let inner = &s[1..s.len() - 1];
+        if inner.contains(',') || inner.contains("\"\"") {
+            return inner.replace("\"\"", "\"");
+        }
+    }
+    s
+}
+
 pub struct MessageTraceParser;
 
 /// [`MessageTraceParser`]'s steps (a CSV/JSON file is streamed: the shape pass, then [`load_streamed`]'s).
@@ -164,7 +179,10 @@ fn rows_of(r: &SourceRecord, shape: Shape, lossy: bool) -> Vec<RowOut> {
                 c.set("message_trace_id", Cell::text(lower(Some(id.clone()))))
                     .set("sender", Cell::text(upn(rec.text("sender_address"))))
                     .set("recipient", Cell::text(recipient.clone()))
-                    .set("subject", Cell::text(rec.text("message_subject")))
+                    .set(
+                        "subject",
+                        Cell::text(rec.text("message_subject").map(unwrap_portal_subject)),
+                    )
                     .set("status", Cell::text(status))
                     .set("from_ip", Cell::text(ip(rec.text("original_client_ip"))))
                     .set("size_bytes", Cell::int(rec.int("total_bytes")))
@@ -241,5 +259,22 @@ impl ArtifactParser for MessageTraceParser {
     fn parse(&self, ctx: &mut ParseContext<'_>) -> Result<()> {
         // Every registered path of this parser is `.csv` or `.json` (the portal sniffs read CSV and JSON).
         parse_streamed(ctx, RecordFormat::of(ctx.rel_path))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unwrap_portal_subject as unwrap;
+
+    #[test]
+    fn unwrap_portal_subject_follows_the_rule() {
+        assert_eq!(unwrap("\"RE: a, b\"".into()), "RE: a, b");
+        assert_eq!(unwrap("\"He said \"\"hi\"\"\"".into()), "He said \"hi\"");
+        assert_eq!(unwrap("\"Hello\"".into()), "\"Hello\"");
+        assert_eq!(unwrap("\"a\"b\"".into()), "\"a\"b\"");
+        assert_eq!(unwrap("x".into()), "x");
+        assert_eq!(unwrap("\"\"".into()), "\"\"");
+        assert_eq!(unwrap("\"".into()), "\"");
+        assert_eq!(unwrap(String::new()), "");
     }
 }

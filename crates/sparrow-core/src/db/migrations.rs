@@ -175,6 +175,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "collector_manifests",
         sql: include_str!("../../migrations/0033_collector_manifests.sql"),
     },
+    Migration {
+        version: 34,
+        name: "trace_subject_unwrap",
+        sql: include_str!("../../migrations/0034_trace_subject_unwrap.sql"),
+    },
 ];
 
 /// The migration that adds the Phase 7 analyst tables and the audit trail.
