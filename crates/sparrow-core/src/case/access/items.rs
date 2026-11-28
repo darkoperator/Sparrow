@@ -77,7 +77,7 @@ fn mail_sql() -> String {
            WHERE source_table = 'ual_events'), \
          mia_subjects AS ( \
            SELECT u.record_id, json_extract_string(fi, '$.InternetMessageId') AS imid, \
-               min(json_extract_string(fi, '$.Subject')) AS subject \
+               min(nullif(json_extract_string(fi, '$.Subject'), '')) AS subject \
              FROM access_ual u, unnest(json_extract(u.audit_data, '$.Folders[*].FolderItems[*]')) AS f(fi) \
              WHERE u.operation = 'MailItemsAccessed' GROUP BY 1, 2), \
          reads_raw AS ( \
@@ -98,7 +98,8 @@ fn mail_sql() -> String {
            SELECT a.account, a.attribution, a.event_time, 'bind', l.folder_path, l.internet_message_ids[x.i], NULL, \
                l.app_id, l.client_ip, \
                l.session_id, lower(l.mailbox_upn), 'mailbox_audit_legacy:' || l.operation, a.source_table, \
-               a.record_key, x.i - 1, a.basis, l.client_info, FALSE, l.subjects[x.i] \
+               a.record_key, x.i - 1, a.basis, l.client_info, FALSE, \
+               CASE WHEN len(coalesce(l.internet_message_ids, [])) <= 1 THEN l.subjects[x.i] END \
              FROM attributed a JOIN mailbox_audit_legacy l ON a.source_table = 'mailbox_audit_legacy' \
                AND a.record_key = l.record_key \
                AND l.operation IN ('MailItemsAccessed', 'MessageBind') \
@@ -106,7 +107,9 @@ fn mail_sql() -> String {
                + 1)) AS i) x), \
          reads AS ( \
            SELECT * EXCLUDE (rn) FROM ( \
-             SELECT *, CASE WHEN imid IS NULL OR access = 'sync' THEN 1 ELSE row_number() OVER ( \
+             SELECT * REPLACE (coalesce(subject, CASE WHEN imid IS NOT NULL THEN max(subject) OVER ( \
+                 PARTITION BY account, imid) END) AS subject), \
+               CASE WHEN imid IS NULL OR access = 'sync' THEN 1 ELSE row_number() OVER ( \
                PARTITION BY account, imid, access = 'sync' \
                ORDER BY basis, attribution = 'time', event_time, source_table, record_key, ord) END AS rn \
              FROM reads_raw) WHERE rn = 1), \
@@ -127,7 +130,8 @@ fn mail_sql() -> String {
                  lambda x: x IS NOT NULL AND x <> ''))), '; '), '') AS arcpts \
              FROM {UAL} WHERE u.operation IN ('Send', 'SendAs', 'SendOnBehalf') \
            UNION ALL \
-           SELECT a.account, a.attribution, a.event_time, l.operation, l.subjects[x.i], l.internet_message_ids[x.i], \
+           SELECT a.account, a.attribution, a.event_time, l.operation, \
+               CASE WHEN len(coalesce(l.internet_message_ids, [])) <= 1 THEN l.subjects[x.i] END, l.internet_message_ids[x.i], \
                l.app_id, l.client_ip, l.session_id, lower(l.mailbox_upn), 'mailbox_audit_legacy:' || l.operation, \
                a.source_table, a.record_key, a.basis, l.client_info, NULL, NULL::BIGINT, NULL, NULL \
              FROM attributed a JOIN mailbox_audit_legacy l ON a.source_table = 'mailbox_audit_legacy' \

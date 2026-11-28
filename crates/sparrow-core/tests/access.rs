@@ -976,7 +976,7 @@ fn a_legacy_read_of_several_messages_lists_each() {
 }
 
 #[test]
-fn a_legacy_send_of_several_messages_lists_each_with_its_subject() {
+fn a_multi_message_legacy_send_takes_no_audit_subject() {
     let case = Case::in_memory().unwrap();
     legacy(
         &case,
@@ -986,12 +986,102 @@ fn a_legacy_send_of_several_messages_lists_each_with_its_subject() {
         &["First", "Second"],
     );
     vflag(&case, "ip", IP, None, State::Accepted);
+    let sent = items_of(&case, Category::MailSent);
+    assert_eq!(sent.len(), 2, "{sent:?}");
+    assert!(sent.iter().all(|i| i.item.is_none()), "{sent:?}");
+}
+
+#[test]
+fn a_multi_message_legacy_send_takes_its_subjects_from_trace() {
+    let case = Case::in_memory().unwrap();
+    legacy(
+        &case,
+        "mal-2",
+        "Send",
+        &["<a@x>", "<b@x>"],
+        &["First", "Second"],
+    );
+    trace(&case, "<a@x>", JDOE, "ap@vendor.example", "Trace A", 3600);
+    trace(&case, "<b@x>", JDOE, "ap@vendor.example", "Trace B", 3600);
+    vflag(&case, "ip", IP, None, State::Accepted);
     let mut got: Vec<_> = items_of(&case, Category::MailSent)
         .into_iter()
         .map(|i| i.item.unwrap())
         .collect();
     got.sort();
-    assert_eq!(got, vec!["First", "Second"]);
+    assert_eq!(got, vec!["Trace A", "Trace B"]);
+}
+
+#[test]
+fn a_multi_message_legacy_read_takes_no_audit_subject() {
+    let case = Case::in_memory().unwrap();
+    legacy(
+        &case,
+        "mal-1",
+        "MessageBind",
+        &["<a@x>", "<b@x>", "<c@x>"],
+        &["RE: Wire", "Payroll"],
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 3, "{reads:?}");
+    assert!(reads.iter().all(|i| i.item.is_none()), "{reads:?}");
+}
+
+#[test]
+fn an_empty_record_subject_is_no_subject() {
+    let case = mia_subject_case("");
+    assert_eq!(read_item(&case, "<a@x>").item, None);
+}
+
+#[test]
+fn a_kept_sighting_without_a_subject_takes_a_later_sightings() {
+    let case = Case::in_memory().unwrap();
+    for (key, secs, folder_item) in [
+        (R1, 0, json!({"InternetMessageId": "<a@x>"})),
+        (
+            R2,
+            60,
+            json!({"InternetMessageId": "<a@x>", "Subject": "Later"}),
+        ),
+    ] {
+        ual_ev(
+            &case,
+            key,
+            "MailItemsAccessed",
+            JDOE,
+            JDOE,
+            Some(IP),
+            secs,
+            json!({"Folders": [{"Path": "\\Inbox", "FolderItems": [folder_item]}]}),
+        );
+        mia_item(&case, key, 0, "bind", "\\Inbox", Some("<a@x>"), 10);
+    }
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1, "{reads:?}");
+    assert_eq!(reads[0].record_key, R1);
+    assert_eq!(reads[0].item.as_deref(), Some("Later"));
+}
+
+#[test]
+fn one_message_listed_twice_in_a_record_gives_the_smaller_subject() {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "MailItemsAccessed",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        json!({"Folders": [{"Path": "\\Inbox", "FolderItems": [
+            {"InternetMessageId": "<a@x>", "Subject": "B"},
+            {"InternetMessageId": "<a@x>", "Subject": "A"}]}]}),
+    );
+    mia_item(&case, R1, 0, "bind", "\\Inbox", Some("<a@x>"), 10);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    assert_eq!(read_item(&case, "<a@x>").item.as_deref(), Some("A"));
 }
 
 #[test]
