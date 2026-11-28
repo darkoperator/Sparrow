@@ -121,6 +121,12 @@ const MAIL: AccessCategory[] = ["mail_read", "mail_sent", "attachment"];
 /** The application an item came through: its name when the case knows it, else what the record says (an id, a client). */
 const appText = (i: AccessItem) => i.app_name ?? i.app;
 
+/** The App cell's tooltip: the application id behind its name, and the client string the record names. */
+const appTitle = (i: AccessItem) => {
+  const parts = [i.app_name && i.app ? i.app : null, i.client].filter((p): p is string => !!p);
+  return parts.length ? displaySafe(parts.join("\n")) : undefined;
+};
+
 const ACCESS_COLUMNS: Record<string, ViewColumn<AccessItem>> = {
   account: { id: "account", label: "Account", value: (i) => i.account },
   accessed: { id: "accessed", label: "Accessed (UTC)", value: (i) => i.accessed, kind: "date" },
@@ -175,9 +181,10 @@ function ItemTable({ category, items, preview, showAccount }: { category: Access
                 {showAccount && <td>{displaySafe(i.account)}</td>}
                 <td className="mono">{isoSeconds(i.accessed)}</td>
                 <td>{displaySafe(i.action)}</td>
-                <td title={i.app_name && i.app ? displaySafe(i.app) : undefined}>{cell(appText(i))}</td>
+                <td title={appTitle(i)}>{cell(appText(i))}</td>
                 <td>
-                  {cell(i.item)}
+                  {i.item === null && i.item_id ? <span className="mono">{displaySafe(i.item_id)}</span> : cell(i.item)}
+                  {i.item !== null && i.item_id && <div className="meta mono">{displaySafe(i.item_id)}</div>}
                   {i.note && <div className="meta">{displaySafe(i.note)}</div>}
                 </td>
                 <td>{cell(i.location)}</td>

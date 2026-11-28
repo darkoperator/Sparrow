@@ -2010,6 +2010,268 @@ fn markdown_summary_counts_and_escapes_pipes() {
     );
 }
 
+/// Sets the UserAgent (ClientInfoString for Exchange) of the UAL record `key`.
+fn set_user_agent(case: &Case, key: &str, ua: &str) {
+    case.conn()
+        .execute(
+            "UPDATE ual_events SET user_agent = ? WHERE record_id = ?::UUID",
+            duckdb::params![ua, key],
+        )
+        .unwrap();
+}
+
+#[test]
+fn mail_items_carry_the_message_id_and_client() {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "MailItemsAccessed",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        json!({}),
+    );
+    set_user_agent(&case, R1, "Client=OWA;Mozilla/5.0");
+    mia_item(&case, R1, 0, "bind", "\\Inbox", Some("<a@x>"), 10);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1, "{reads:?}");
+    let r = &reads[0];
+    assert_eq!(r.source, "ual_events:MailItemsAccessed");
+    assert_eq!(r.item, None);
+    assert_eq!(r.item_id.as_deref(), Some("<a@x>"));
+    assert_eq!(r.client.as_deref(), Some("Client=OWA;Mozilla/5.0"));
+}
+
+#[test]
+fn a_direct_mail_items_accessed_row_has_an_id_and_no_client() {
+    let case = Case::in_memory().unwrap();
+    insert_row(
+        &case,
+        "mail_items_accessed",
+        "contoso",
+        json!({"record_id": R1, "item_key": "mia-1", "item_ordinal": 0, "access_type": "bind",
+               "folder_path": "\\Inbox", "internet_message_id": "<d@x>", "size_bytes": 5,
+               "client_ip": IP, "user_upn": JDOE}),
+    );
+    put(
+        &case,
+        &Ev {
+            table: "mail_items_accessed",
+            key: "mia-1",
+            actor: Some(JDOE),
+            owner: Some(JDOE),
+            ip: Some(IP),
+            ..Ev::default()
+        },
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1, "{reads:?}");
+    assert_eq!(reads[0].source, "mail_items_accessed:MailItemsAccessed");
+    assert_eq!(reads[0].item_id.as_deref(), Some("<d@x>"));
+    assert_eq!(reads[0].client, None);
+}
+
+#[test]
+fn sent_items_carry_the_message_id() {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "Send",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        json!({"Item": {"InternetMessageId": "<s@x>"}}),
+    );
+    set_user_agent(&case, R1, "Client=Outlook");
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let sent = items_of(&case, Category::MailSent);
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert_eq!(sent[0].item_id.as_deref(), Some("<s@x>"));
+    assert_eq!(sent[0].client.as_deref(), Some("Client=Outlook"));
+}
+
+#[test]
+fn legacy_mail_items_carry_their_message_id_and_client_info() {
+    let case = Case::in_memory().unwrap();
+    legacy(&case, "mal-r", "MessageBind", &["<l1@x>", "<l2@x>"], &[]);
+    legacy(&case, "mal-s", "Send", &["<ls@x>"], &["Hi"]);
+    case.conn()
+        .execute_batch("UPDATE mailbox_audit_legacy SET client_info = 'Client=MSExchangeRPC'")
+        .unwrap();
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let mut ids: Vec<_> = items_of(&case, Category::MailRead)
+        .into_iter()
+        .map(|i| (i.item_id.unwrap(), i.client.unwrap()))
+        .collect();
+    ids.sort();
+    assert_eq!(
+        ids,
+        vec![
+            ("<l1@x>".to_string(), "Client=MSExchangeRPC".to_string()),
+            ("<l2@x>".to_string(), "Client=MSExchangeRPC".to_string())
+        ]
+    );
+    let sent = items_of(&case, Category::MailSent);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].item_id.as_deref(), Some("<ls@x>"));
+    assert_eq!(sent[0].client.as_deref(), Some("Client=MSExchangeRPC"));
+}
+
+#[test]
+fn item_id_survives_dedup() {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "MailItemsAccessed",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        json!({}),
+    );
+    set_user_agent(&case, R1, "Client=OWA");
+    mia_item(&case, R1, 0, "bind", "\\Inbox", Some("<a@x>"), 10);
+    legacy(&case, "mal-1", "MessageBind", &["<a@x>"], &[]);
+    // The legacy sighting is later (a tie would go to the legacy table by name), so the UAL one is the item kept.
+    case.conn()
+        .execute_batch(&format!(
+            "UPDATE mailbox_audit_legacy SET client_info = 'Legacy'; \
+             UPDATE events SET event_time = '{}' WHERE source_table = 'mailbox_audit_legacy'",
+            ts(t0() + Duration::seconds(60))
+        ))
+        .unwrap();
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1, "{reads:?}");
+    assert_eq!(reads[0].source_table, "ual_events");
+    assert_eq!(reads[0].item_id.as_deref(), Some("<a@x>"));
+    assert_eq!(reads[0].client.as_deref(), Some("Client=OWA"));
+}
+
+#[test]
+fn a_sync_row_has_no_item_id() {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "MailItemsAccessed",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        json!({}),
+    );
+    mia_item(&case, R1, 0, "sync", "\\Inbox", None, 0);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1);
+    assert_eq!(reads[0].action, "synced");
+    assert_eq!(reads[0].item_id, None);
+}
+
+#[test]
+fn other_categories_carry_their_ids_and_client() {
+    let case = Case::in_memory().unwrap();
+    ual_w(
+        &case,
+        R1,
+        "SharePoint",
+        "FileDownloaded",
+        Some(IP),
+        0,
+        "other",
+        json!({}),
+    );
+    insert_row(
+        &case,
+        "file_events",
+        "contoso",
+        json!({"record_id": R1, "item_type": "file", "is_onenote": false, "file_name": "a.xlsx",
+               "list_item_id": "li-1"}),
+    );
+    ual_w(
+        &case,
+        R2,
+        "Exchange",
+        "AttachmentAccess",
+        Some(IP),
+        10,
+        "other",
+        json!({"AttachmentId": "att-1"}),
+    );
+    ual_w(
+        &case,
+        R3,
+        "MicrosoftTeams",
+        "MessageRead",
+        Some(IP),
+        20,
+        "other",
+        json!({"MessageId": "m-1"}),
+    );
+    ual_w(
+        &case,
+        R4,
+        "AzureAD",
+        "Add app",
+        Some(IP),
+        30,
+        "other",
+        json!({}),
+    );
+    for r in [R1, R2, R3, R4] {
+        set_user_agent(&case, r, &format!("ua-{}", r.chars().last().unwrap()));
+    }
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let one = |c| {
+        let v = items_of(&case, c);
+        assert_eq!(v.len(), 1, "{v:?}");
+        let i = v.into_iter().next().unwrap();
+        (i.item_id, i.client)
+    };
+    let s = |a: &str, b: &str| (Some(a.to_string()), Some(b.to_string()));
+    assert_eq!(one(Category::File), s("li-1", "ua-1"));
+    assert_eq!(one(Category::Attachment), s("att-1", "ua-2"));
+    assert_eq!(one(Category::Teams), s("m-1", "ua-3"));
+    assert_eq!(one(Category::Other), s("obj-1", "ua-4"));
+}
+
+#[test]
+fn a_sharing_only_file_has_no_item_id_but_a_client() {
+    let case = Case::in_memory().unwrap();
+    ual_w(
+        &case,
+        R1,
+        "SharePoint",
+        "SharingSet",
+        Some(IP),
+        0,
+        "other",
+        json!({}),
+    );
+    insert_row(
+        &case,
+        "sharing_events",
+        "contoso",
+        json!({"record_id": R1, "target_email": "x@y.example", "is_external": true}),
+    );
+    set_user_agent(&case, R1, "ua-share");
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let f = items_of(&case, Category::File);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert_eq!(
+        (f[0].item_id.clone(), f[0].client.as_deref()),
+        (None, Some("ua-share"))
+    );
+}
+
 #[test]
 fn csv_neutralises_every_text_column() {
     let case = Case::in_memory().unwrap();
@@ -2028,8 +2290,10 @@ fn csv_neutralises_every_text_column() {
         "file_events",
         "contoso",
         json!({"record_id": R1, "item_type": "file", "is_onenote": false,
-        "file_name": "+cmd.xlsx", "site_url": "@site/", "relative_url": "x", "application_name": "-app"}),
+        "file_name": "+cmd.xlsx", "site_url": "@site/", "relative_url": "x", "application_name": "-app",
+        "list_item_id": "=id"}),
     );
+    set_user_agent(&case, R1, "+ua");
     vflag(&case, "ip", IP, None, State::Accepted);
     let (csv, _) = exported(&case);
     let mut r = csv::Reader::from_reader(csv.trim_start_matches('\u{feff}').as_bytes());
@@ -2042,6 +2306,8 @@ fn csv_neutralises_every_text_column() {
     assert_eq!(col("item"), "'+cmd.xlsx");
     assert_eq!(col("location"), "'@site/x");
     assert_eq!(col("app"), "'-app");
+    assert_eq!(col("item_id"), "'=id");
+    assert_eq!(col("client"), "'+ua");
 }
 
 #[test]
@@ -2542,8 +2808,10 @@ fn csv_has_the_basis_column() {
         &adhoc(ValueKind::Ip, "198.51.100.77"),
     )
     .unwrap();
-    assert_eq!(CSV_COLUMNS.len(), 19);
+    assert_eq!(CSV_COLUMNS.len(), 21);
     assert_eq!(CSV_COLUMNS[18], "basis");
+    assert_eq!(CSV_COLUMNS[19], "item_id");
+    assert_eq!(CSV_COLUMNS[20], "client");
     assert_eq!(
         CSV_COLUMNS[17], "record_id",
         "the 18 earlier columns keep their places"

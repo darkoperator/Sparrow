@@ -441,6 +441,10 @@ export interface AccessItem {
   source_table: string;
   record_key: string;
   basis: Basis;
+  /** InternetMessageId for mail; list item, attachment, Teams message or object id for the rest. */
+  item_id: string | null;
+  /** The client string the record names (ClientInfoString or UserAgent). */
+  client: string | null;
   /** `<source_table>:<record_key>`, as `sparrow mark flag --row` takes it. */
   row: string;
 }

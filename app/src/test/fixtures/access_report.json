@@ -24,7 +24,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "1503 rows; Microsoft Learn contradicts itself on the licence (Audit Standard since 2024 vs E5).",
+            "reason": "1510 rows; Microsoft Learn contradicts itself on the licence (Audit Standard since 2024 vs E5).",
             "remediation": null
           },
           "none_seen": true,
@@ -52,7 +52,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -66,7 +66,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -80,7 +80,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -94,7 +94,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -108,7 +108,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": false,
@@ -130,6 +130,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "dc7939f9-0b2b-406d-bd88-1b27b3754cf1",
           "owner": null,
@@ -138,6 +139,8 @@
           "source_table": "ual_events",
           "record_key": "255563fa-ae96-4776-b7da-1bf06e549bef",
           "basis": "accepted",
+          "item_id": "kai.ingram@contoso.example",
+          "client": null,
           "row": "ual_events:255563fa-ae96-4776-b7da-1bf06e549bef"
         },
         {
@@ -153,6 +156,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "dc7939f9-0b2b-406d-bd88-1b27b3754cf1",
           "owner": null,
@@ -161,6 +165,8 @@
           "source_table": "ual_events",
           "record_key": "a93f774e-4e7f-4584-a681-bcbf8e864eb1",
           "basis": "accepted",
+          "item_id": "kai.ingram@contoso.example",
+          "client": null,
           "row": "ual_events:a93f774e-4e7f-4584-a681-bcbf8e864eb1"
         },
         {
@@ -176,6 +182,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "f06563ca-931f-4798-8965-5f014f54ed70",
           "owner": null,
@@ -184,6 +191,8 @@
           "source_table": "ual_events",
           "record_key": "07fc1822-1635-4af8-8d36-674a3a737550",
           "basis": "accepted",
+          "item_id": "Journal copy",
+          "client": null,
           "row": "ual_events:07fc1822-1635-4af8-8d36-674a3a737550"
         }
       ],
@@ -217,7 +226,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "1503 rows; Microsoft Learn contradicts itself on the licence (Audit Standard since 2024 vs E5).",
+            "reason": "1510 rows; Microsoft Learn contradicts itself on the licence (Audit Standard since 2024 vs E5).",
             "remediation": null
           },
           "none_seen": true,
@@ -245,7 +254,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -259,7 +268,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -273,7 +282,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -287,7 +296,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -301,7 +310,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": false,
@@ -323,6 +332,7 @@
           "size_bytes": null,
           "item_time": "2026-08-21T10:27:00Z",
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "0d1b6fc3-8287-4f81-9c3a-914b06989114",
           "owner": "marlowe.rhodes@contoso.example",
@@ -331,6 +341,8 @@
           "source_table": "mailbox_audit_legacy",
           "record_key": "18813f5aa4f9c55dfc92c01d2d37ecd0563099d812709fe1d43e12777b9e5017",
           "basis": "accepted",
+          "item_id": "<C198F8264D72F776952DD914524587B5@TBI1PR36MB6282.eurprd07.prod.outlook.example>",
+          "client": "Client=OWA;Action=ViaProxy",
           "row": "mailbox_audit_legacy:18813f5aa4f9c55dfc92c01d2d37ecd0563099d812709fe1d43e12777b9e5017"
         },
         {
@@ -345,7 +357,8 @@
           "to": null,
           "size_bytes": null,
           "item_time": null,
-          "app": null,
+          "app": "Client=OWA;Action=ViaProxy",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -354,6 +367,8 @@
           "source_table": "mailbox_audit_legacy",
           "record_key": "384b8252f1dde5525f4b464237a26d0ed0a18ca4239322a06d1787fbfb1ee3e5",
           "basis": "accepted",
+          "item_id": null,
+          "client": "Client=OWA;Action=ViaProxy",
           "row": "mailbox_audit_legacy:384b8252f1dde5525f4b464237a26d0ed0a18ca4239322a06d1787fbfb1ee3e5"
         }
       ],
@@ -383,7 +398,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "1503 rows; Microsoft Learn contradicts itself on the licence (Audit Standard since 2024 vs E5).",
+            "reason": "1510 rows; Microsoft Learn contradicts itself on the licence (Audit Standard since 2024 vs E5).",
             "remediation": null
           },
           "none_seen": true,
@@ -411,7 +426,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -420,12 +435,12 @@
         },
         {
           "category": "file",
-          "direct": 3,
+          "direct": 63,
           "by_time": 0,
-          "qualifier": "1 downloaded",
+          "qualifier": "60 downloaded",
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": false,
@@ -439,7 +454,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -453,7 +468,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": true,
@@ -467,7 +482,7 @@
           "qualifier": null,
           "coverage": {
             "status": "collected",
-            "reason": "5901 rows",
+            "reason": "5913 rows",
             "remediation": null
           },
           "none_seen": false,
@@ -489,6 +504,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -497,6 +513,8 @@
           "source_table": "directory_audits",
           "record_key": "directory_1de73547-9999-4288-9682-b3e4ed4914ad_slkoh_34310107",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "directory_audits:directory_1de73547-9999-4288-9682-b3e4ed4914ad_slkoh_34310107"
         },
         {
@@ -512,6 +530,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -520,6 +539,8 @@
           "source_table": "directory_audits",
           "record_key": "directory_a6326ec7-54f4-48e5-bcfa-e4168bff5166_oukbo_75369439",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "directory_audits:directory_a6326ec7-54f4-48e5-bcfa-e4168bff5166_oukbo_75369439"
         },
         {
@@ -535,6 +556,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -543,6 +565,8 @@
           "source_table": "ual_events",
           "record_key": "088bcca4-a877-4ffc-a796-42619d717af4",
           "basis": "accepted",
+          "item_id": "marlowe.rhodes@contoso.example",
+          "client": null,
           "row": "ual_events:088bcca4-a877-4ffc-a796-42619d717af4"
         },
         {
@@ -558,6 +582,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "0d1b6fc3-8287-4f81-9c3a-914b06989114",
           "owner": null,
@@ -566,6 +591,8 @@
           "source_table": "ual_events",
           "record_key": "4d75bb52-f616-430e-b482-5240e43756ae",
           "basis": "accepted",
+          "item_id": "marlowe.rhodes@contoso.example\\.",
+          "client": null,
           "row": "ual_events:4d75bb52-f616-430e-b482-5240e43756ae"
         },
         {
@@ -581,6 +608,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "0d1b6fc3-8287-4f81-9c3a-914b06989114",
           "owner": null,
@@ -589,6 +617,8 @@
           "source_table": "ual_events",
           "record_key": "02a13335-5a42-4ce8-9f05-5b5f0f489146",
           "basis": "accepted",
+          "item_id": "marlowe.rhodes@contoso.example\\AP",
+          "client": null,
           "row": "ual_events:02a13335-5a42-4ce8-9f05-5b5f0f489146"
         },
         {
@@ -604,6 +634,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -612,6 +643,8 @@
           "source_table": "directory_audits",
           "record_key": "directory_2ec83e83-8b7b-4dd5-b11c-6730c37ebb7d_itbhq_44470978",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "directory_audits:directory_2ec83e83-8b7b-4dd5-b11c-6730c37ebb7d_itbhq_44470978"
         },
         {
@@ -627,6 +660,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -635,6 +669,8 @@
           "source_table": "directory_audits",
           "record_key": "directory_54922f7a-b64a-476e-a576-ba8e25db0789_noton_66597244",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "directory_audits:directory_54922f7a-b64a-476e-a576-ba8e25db0789_noton_66597244"
         },
         {
@@ -650,6 +686,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -658,6 +695,8 @@
           "source_table": "directory_audits",
           "record_key": "directory_bf812908-3043-4a0c-b6c1-91349f4832f6_nwvps_63862861",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "directory_audits:directory_bf812908-3043-4a0c-b6c1-91349f4832f6_nwvps_63862861"
         },
         {
@@ -673,6 +712,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -681,6 +721,8 @@
           "source_table": "ual_events",
           "record_key": "2331e15f-d0e7-498b-88e2-a502ac44ddb9",
           "basis": "accepted",
+          "item_id": "Mail Organizer Plus",
+          "client": null,
           "row": "ual_events:2331e15f-d0e7-498b-88e2-a502ac44ddb9"
         },
         {
@@ -696,6 +738,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -704,6 +747,8 @@
           "source_table": "ual_events",
           "record_key": "3d4960b8-e929-420c-b970-a4f3629240b1",
           "basis": "accepted",
+          "item_id": "Mail Organizer Plus",
+          "client": null,
           "row": "ual_events:3d4960b8-e929-420c-b970-a4f3629240b1"
         },
         {
@@ -719,6 +764,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -727,6 +773,8 @@
           "source_table": "ual_events",
           "record_key": "6b8bf096-bd99-48cf-87c8-b730f51711be",
           "basis": "accepted",
+          "item_id": "Mail Organizer Plus",
+          "client": null,
           "row": "ual_events:6b8bf096-bd99-48cf-87c8-b730f51711be"
         },
         {
@@ -742,6 +790,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "3d34d853-21d7-46ab-8890-628a3d285743",
           "owner": null,
@@ -750,6 +799,8 @@
           "source_table": "ual_events",
           "record_key": "ac1595dc-5806-4ed6-a023-9e8e1b508b74",
           "basis": "accepted",
+          "item_id": "marlowe.rhodes@contoso.example",
+          "client": null,
           "row": "ual_events:ac1595dc-5806-4ed6-a023-9e8e1b508b74"
         },
         {
@@ -765,6 +816,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -773,6 +825,8 @@
           "source_table": "ual_events",
           "record_key": "f2071dc6-acb1-4d4e-9429-ada118ff9469",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "ual_events:f2071dc6-acb1-4d4e-9429-ada118ff9469"
         },
         {
@@ -788,6 +842,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -796,6 +851,8 @@
           "source_table": "ual_events",
           "record_key": "539d6f48-f0ba-4651-9a03-790b3a240cfa",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "ual_events:539d6f48-f0ba-4651-9a03-790b3a240cfa"
         },
         {
@@ -811,6 +868,7 @@
           "size_bytes": null,
           "item_time": "2026-08-21T10:27:00Z",
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "0d1b6fc3-8287-4f81-9c3a-914b06989114",
           "owner": null,
@@ -819,6 +877,8 @@
           "source_table": "ual_events",
           "record_key": "7ecd4f72-7e3e-49bc-beb2-fb7f17378582",
           "basis": "accepted",
+          "item_id": "<C198F8264D72F776952DD914524587B5@TBI1PR36MB6282.eurprd07.prod.outlook.example>",
+          "client": "Client=OWA;Action=ViaProxy",
           "row": "ual_events:7ecd4f72-7e3e-49bc-beb2-fb7f17378582"
         },
         {
@@ -834,6 +894,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -842,6 +903,8 @@
           "source_table": "directory_audits",
           "record_key": "directory_a054fb53-423b-47dd-9cea-7aa64fd62652_pjjpa_45591286",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "directory_audits:directory_a054fb53-423b-47dd-9cea-7aa64fd62652_pjjpa_45591286"
         },
         {
@@ -857,6 +920,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -865,6 +929,8 @@
           "source_table": "ual_events",
           "record_key": "308ed651-ea69-47d2-817f-a8b5e40a9081",
           "basis": "accepted",
+          "item_id": "Helpdesk Portal",
+          "client": null,
           "row": "ual_events:308ed651-ea69-47d2-817f-a8b5e40a9081"
         },
         {
@@ -880,6 +946,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -888,6 +955,8 @@
           "source_table": "ual_events",
           "record_key": "6835a55b-a6b8-4cca-b954-dfce17385682",
           "basis": "accepted",
+          "item_id": "Helpdesk Portal",
+          "client": null,
           "row": "ual_events:6835a55b-a6b8-4cca-b954-dfce17385682"
         },
         {
@@ -903,6 +972,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -911,6 +981,8 @@
           "source_table": "ual_events",
           "record_key": "c85dc587-ad01-4f8d-a42a-4fd3173c9156",
           "basis": "accepted",
+          "item_id": "0a40104d-3df2-494e-9462-154bb600c00d",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:c85dc587-ad01-4f8d-a42a-4fd3173c9156"
         },
         {
@@ -926,6 +998,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -934,6 +1007,8 @@
           "source_table": "ual_events",
           "record_key": "e7b291cf-11da-4d73-9370-3e336228225c",
           "basis": "accepted",
+          "item_id": "ac149018-8ac6-4496-ad3c-61d68f4e44d1",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:e7b291cf-11da-4d73-9370-3e336228225c"
         },
         {
@@ -949,6 +1024,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -957,6 +1033,8 @@
           "source_table": "ual_events",
           "record_key": "cbdedbfd-2e57-4e1b-bad2-032c58b51ca0",
           "basis": "accepted",
+          "item_id": "fe57c667-92d5-40d4-917a-cd3ffb93bbaa",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:cbdedbfd-2e57-4e1b-bad2-032c58b51ca0"
         },
         {
@@ -972,6 +1050,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -980,6 +1059,8 @@
           "source_table": "ual_events",
           "record_key": "df13a786-c7a6-48ad-8b58-d67c6324b29e",
           "basis": "accepted",
+          "item_id": "a8b973d8-3ac2-4ffd-86e0-cda1e3fe1198",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:df13a786-c7a6-48ad-8b58-d67c6324b29e"
         },
         {
@@ -995,6 +1076,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1003,6 +1085,8 @@
           "source_table": "ual_events",
           "record_key": "fb55bf34-9153-438d-a569-c9f99026dbb2",
           "basis": "accepted",
+          "item_id": "a9b6b6f4-5e3d-49db-bdf1-400d3aef6835",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:fb55bf34-9153-438d-a569-c9f99026dbb2"
         },
         {
@@ -1018,6 +1102,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1026,6 +1111,8 @@
           "source_table": "ual_events",
           "record_key": "b7d158f4-b4bd-42d0-840c-9bcde7ef7326",
           "basis": "accepted",
+          "item_id": "0a1ccbee-b09d-406a-bd43-aeaa0a17ef7c",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:b7d158f4-b4bd-42d0-840c-9bcde7ef7326"
         },
         {
@@ -1041,6 +1128,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1049,6 +1137,8 @@
           "source_table": "ual_events",
           "record_key": "b45c7cd9-712d-40b1-86e4-a4d5b7211561",
           "basis": "accepted",
+          "item_id": "d4c2e715-512d-403b-87be-02699dcab82e",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:b45c7cd9-712d-40b1-86e4-a4d5b7211561"
         },
         {
@@ -1064,6 +1154,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1072,6 +1163,8 @@
           "source_table": "ual_events",
           "record_key": "11b4c8dc-5e55-408c-8511-0a0bfdfe828f",
           "basis": "accepted",
+          "item_id": "d90be450-8919-405a-a36c-a34c7021c425",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:11b4c8dc-5e55-408c-8511-0a0bfdfe828f"
         },
         {
@@ -1087,6 +1180,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1095,6 +1189,8 @@
           "source_table": "ual_events",
           "record_key": "e02d9a45-534a-4ade-9968-51aa9bb5fca3",
           "basis": "accepted",
+          "item_id": "4d6d8a97-8075-42ae-916b-fb6fb6cef905",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:e02d9a45-534a-4ade-9968-51aa9bb5fca3"
         },
         {
@@ -1110,6 +1206,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1118,6 +1215,8 @@
           "source_table": "ual_events",
           "record_key": "196b5696-9d20-49a4-95a5-21d94f86973f",
           "basis": "accepted",
+          "item_id": "1f12ec72-827f-45ed-9109-713a6c1d5c12",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:196b5696-9d20-49a4-95a5-21d94f86973f"
         },
         {
@@ -1133,6 +1232,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1141,6 +1241,8 @@
           "source_table": "ual_events",
           "record_key": "c22b1f1e-dc4a-41b5-8ada-794b08867dbe",
           "basis": "accepted",
+          "item_id": "68789ecd-d9ba-405f-a1a7-aaf26a618c85",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:c22b1f1e-dc4a-41b5-8ada-794b08867dbe"
         },
         {
@@ -1156,6 +1258,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1164,6 +1267,8 @@
           "source_table": "ual_events",
           "record_key": "7cff7487-c270-4150-8fb7-7cc889983853",
           "basis": "accepted",
+          "item_id": "3f2ba8b4-3ac7-4bf8-ae07-951a9e067405",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:7cff7487-c270-4150-8fb7-7cc889983853"
         },
         {
@@ -1179,6 +1284,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1187,6 +1293,8 @@
           "source_table": "ual_events",
           "record_key": "561780b5-eec1-4762-8ec2-ec8759ce7797",
           "basis": "accepted",
+          "item_id": "e10926ef-d445-42e1-a3a2-832eccc1b59a",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:561780b5-eec1-4762-8ec2-ec8759ce7797"
         },
         {
@@ -1202,6 +1310,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1210,6 +1319,8 @@
           "source_table": "ual_events",
           "record_key": "74136334-ee08-496c-b38c-cdb499e00a43",
           "basis": "accepted",
+          "item_id": "0e4b5933-d306-4347-9993-406178cab456",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:74136334-ee08-496c-b38c-cdb499e00a43"
         },
         {
@@ -1225,6 +1336,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1233,6 +1345,8 @@
           "source_table": "ual_events",
           "record_key": "7014b74a-328a-4654-8c42-54f0e43cbf68",
           "basis": "accepted",
+          "item_id": "c046cf8a-b4f9-4262-99f2-2de85b46bf8c",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:7014b74a-328a-4654-8c42-54f0e43cbf68"
         },
         {
@@ -1248,6 +1362,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1256,6 +1371,8 @@
           "source_table": "ual_events",
           "record_key": "0e26fdae-26a4-40e7-94fc-0bf8d93d2371",
           "basis": "accepted",
+          "item_id": "85f01135-3f89-4caa-b5b6-e17d9afd3da7",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:0e26fdae-26a4-40e7-94fc-0bf8d93d2371"
         },
         {
@@ -1271,6 +1388,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1279,6 +1397,8 @@
           "source_table": "ual_events",
           "record_key": "06ac714f-7534-4011-bdf2-2df713a8562d",
           "basis": "accepted",
+          "item_id": "d33e7400-c995-4802-9b3f-44607dc0ebfa",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:06ac714f-7534-4011-bdf2-2df713a8562d"
         },
         {
@@ -1294,6 +1414,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1302,6 +1423,8 @@
           "source_table": "ual_events",
           "record_key": "7d9ab40b-99c3-4ca9-8fa4-0716e3cb8e34",
           "basis": "accepted",
+          "item_id": "f000a42a-a6f3-42aa-b6ab-39af3dd901b4",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:7d9ab40b-99c3-4ca9-8fa4-0716e3cb8e34"
         },
         {
@@ -1317,6 +1440,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1325,6 +1449,8 @@
           "source_table": "ual_events",
           "record_key": "0b0e1313-8d4d-469c-b452-c05bd3ea4bad",
           "basis": "accepted",
+          "item_id": "7370511c-bdd3-4a27-a0f5-2f56e49c85b7",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:0b0e1313-8d4d-469c-b452-c05bd3ea4bad"
         },
         {
@@ -1340,6 +1466,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1348,6 +1475,8 @@
           "source_table": "ual_events",
           "record_key": "bc245ade-6b04-4b40-8968-c6a5e865a224",
           "basis": "accepted",
+          "item_id": "e8653aba-7400-4887-ba54-140a7d895968",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:bc245ade-6b04-4b40-8968-c6a5e865a224"
         },
         {
@@ -1363,6 +1492,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1371,6 +1501,8 @@
           "source_table": "ual_events",
           "record_key": "448036a5-abfa-4197-8f1a-0673421f5619",
           "basis": "accepted",
+          "item_id": "795ffacb-f1d1-438b-a0b6-857914bb24da",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:448036a5-abfa-4197-8f1a-0673421f5619"
         },
         {
@@ -1386,6 +1518,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1394,6 +1527,8 @@
           "source_table": "ual_events",
           "record_key": "620d96af-df5b-4809-8138-779a1be314ee",
           "basis": "accepted",
+          "item_id": "41172977-4083-49bd-99ca-ddc6b30533df",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:620d96af-df5b-4809-8138-779a1be314ee"
         },
         {
@@ -1409,6 +1544,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1417,6 +1553,8 @@
           "source_table": "ual_events",
           "record_key": "e00c5f61-d2ae-4111-b81f-65c627e91f9b",
           "basis": "accepted",
+          "item_id": "81e08004-5f7e-4aba-b788-6ae3483fdadb",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:e00c5f61-d2ae-4111-b81f-65c627e91f9b"
         },
         {
@@ -1432,6 +1570,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1440,6 +1579,8 @@
           "source_table": "ual_events",
           "record_key": "7b87ada9-b90d-4bf9-b9c9-64309dcaec34",
           "basis": "accepted",
+          "item_id": "3aafb778-e9fc-429f-8205-7972c8fa090a",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:7b87ada9-b90d-4bf9-b9c9-64309dcaec34"
         },
         {
@@ -1455,6 +1596,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1463,6 +1605,8 @@
           "source_table": "ual_events",
           "record_key": "f9f6f1d7-2102-4845-8dda-dbbfb7473a0e",
           "basis": "accepted",
+          "item_id": "89047e5c-81c1-48be-8391-93b51cdcaf22",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:f9f6f1d7-2102-4845-8dda-dbbfb7473a0e"
         },
         {
@@ -1478,6 +1622,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1486,6 +1631,8 @@
           "source_table": "ual_events",
           "record_key": "712d1b16-fd82-4d57-8672-f919c815eff0",
           "basis": "accepted",
+          "item_id": "735822ef-09f5-4278-9a0f-20647d3e74b6",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:712d1b16-fd82-4d57-8672-f919c815eff0"
         },
         {
@@ -1501,6 +1648,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1509,6 +1657,8 @@
           "source_table": "ual_events",
           "record_key": "5224aef8-0cc3-40e9-80de-3f5a7f906fc4",
           "basis": "accepted",
+          "item_id": "60bce2f7-03aa-42e4-9b22-67a7780213b8",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:5224aef8-0cc3-40e9-80de-3f5a7f906fc4"
         },
         {
@@ -1524,6 +1674,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1532,6 +1683,8 @@
           "source_table": "ual_events",
           "record_key": "9e4028e7-5701-4146-91a8-b993d3e3b370",
           "basis": "accepted",
+          "item_id": "43ce0ac1-daa8-43f2-b4cb-f8cf744b3c8f",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:9e4028e7-5701-4146-91a8-b993d3e3b370"
         },
         {
@@ -1547,6 +1700,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1555,6 +1709,8 @@
           "source_table": "ual_events",
           "record_key": "4f759675-d932-46ea-b017-3ed80fb91ec0",
           "basis": "accepted",
+          "item_id": "1d6124b2-7421-4bdf-9497-c90eec376ccc",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:4f759675-d932-46ea-b017-3ed80fb91ec0"
         },
         {
@@ -1570,6 +1726,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1578,6 +1735,8 @@
           "source_table": "ual_events",
           "record_key": "f579ee90-3b60-4c15-b35f-7ed9773e5258",
           "basis": "accepted",
+          "item_id": "25f0a799-3e1c-474b-8fec-b73748f73493",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:f579ee90-3b60-4c15-b35f-7ed9773e5258"
         },
         {
@@ -1593,6 +1752,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1601,6 +1761,8 @@
           "source_table": "ual_events",
           "record_key": "5b6a6741-4325-46be-a54d-07cd2381939c",
           "basis": "accepted",
+          "item_id": "443476b9-e0ce-4cb8-9665-e8cee1b7d3a8",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:5b6a6741-4325-46be-a54d-07cd2381939c"
         },
         {
@@ -1616,6 +1778,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1624,6 +1787,8 @@
           "source_table": "ual_events",
           "record_key": "f04e9e4e-23bc-43b4-a684-fc35ace65f16",
           "basis": "accepted",
+          "item_id": "7f37f6f8-ba59-47b2-aed9-ba60b6510869",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:f04e9e4e-23bc-43b4-a684-fc35ace65f16"
         },
         {
@@ -1639,6 +1804,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1647,6 +1813,8 @@
           "source_table": "ual_events",
           "record_key": "3eaacaba-129a-4e2c-b2ec-343e08988527",
           "basis": "accepted",
+          "item_id": "ff09eac9-8e25-49a9-b80d-1f5d215162b5",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:3eaacaba-129a-4e2c-b2ec-343e08988527"
         },
         {
@@ -1662,6 +1830,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1670,6 +1839,8 @@
           "source_table": "ual_events",
           "record_key": "a0d693d1-1031-4937-8b4e-d86a67fb2fa0",
           "basis": "accepted",
+          "item_id": "682a20e2-1996-4a39-a893-0b960c2b0d25",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:a0d693d1-1031-4937-8b4e-d86a67fb2fa0"
         },
         {
@@ -1685,6 +1856,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1693,6 +1865,8 @@
           "source_table": "ual_events",
           "record_key": "84cad154-dc72-46ed-a112-39f2bee0d5bc",
           "basis": "accepted",
+          "item_id": "f9f3dab0-3bd2-44c6-acb5-89d84bc4883e",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:84cad154-dc72-46ed-a112-39f2bee0d5bc"
         },
         {
@@ -1708,6 +1882,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1716,6 +1891,8 @@
           "source_table": "ual_events",
           "record_key": "93cc452a-789d-4715-a7af-0fc55449c498",
           "basis": "accepted",
+          "item_id": "b5b827e6-5a3f-4dd5-ab40-cffee3cf94ff",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:93cc452a-789d-4715-a7af-0fc55449c498"
         },
         {
@@ -1731,6 +1908,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1739,6 +1917,8 @@
           "source_table": "ual_events",
           "record_key": "eb1a99ef-a2db-4b61-9e33-0986be8f4455",
           "basis": "accepted",
+          "item_id": "3a3e3ab6-7eb6-4a26-89d4-b017a3454d13",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:eb1a99ef-a2db-4b61-9e33-0986be8f4455"
         },
         {
@@ -1754,6 +1934,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1762,6 +1943,8 @@
           "source_table": "ual_events",
           "record_key": "ac3c21b5-fb37-40e5-b2bb-d19c640bb94f",
           "basis": "accepted",
+          "item_id": "e50250ec-63c7-4707-bf07-7b17ffc89762",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:ac3c21b5-fb37-40e5-b2bb-d19c640bb94f"
         },
         {
@@ -1777,6 +1960,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1785,6 +1969,8 @@
           "source_table": "ual_events",
           "record_key": "f29836b9-d568-41f6-9235-930ca85e6a56",
           "basis": "accepted",
+          "item_id": "85bca376-2501-441e-a60f-5a9e0f3f4b83",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:f29836b9-d568-41f6-9235-930ca85e6a56"
         },
         {
@@ -1800,6 +1986,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1808,6 +1995,8 @@
           "source_table": "ual_events",
           "record_key": "53024089-456c-4bd5-a507-7a343b79ca3b",
           "basis": "accepted",
+          "item_id": "cd1072d4-249b-4f45-bea7-851c0a7dc1a8",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:53024089-456c-4bd5-a507-7a343b79ca3b"
         },
         {
@@ -1823,6 +2012,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1831,6 +2021,8 @@
           "source_table": "ual_events",
           "record_key": "710b62be-cfa5-4ee8-9aaf-52a583a143fd",
           "basis": "accepted",
+          "item_id": "760a816e-446f-449b-b071-d595687a64d6",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:710b62be-cfa5-4ee8-9aaf-52a583a143fd"
         },
         {
@@ -1846,6 +2038,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1854,6 +2047,8 @@
           "source_table": "ual_events",
           "record_key": "38a97cb0-577f-4144-8c3f-5ea653323731",
           "basis": "accepted",
+          "item_id": "5d627d5e-4b29-4875-ac33-a12adc529cd3",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:38a97cb0-577f-4144-8c3f-5ea653323731"
         },
         {
@@ -1869,6 +2064,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1877,6 +2073,8 @@
           "source_table": "ual_events",
           "record_key": "eab5b0ca-a092-4414-8d1a-c913729242c9",
           "basis": "accepted",
+          "item_id": "6ce55009-e616-441b-a0b4-077fd2e9b0b9",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:eab5b0ca-a092-4414-8d1a-c913729242c9"
         },
         {
@@ -1892,6 +2090,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1900,6 +2099,8 @@
           "source_table": "ual_events",
           "record_key": "bd9f8e6d-af65-4e5c-a680-30e531d47359",
           "basis": "accepted",
+          "item_id": "0c928999-ae1c-4c65-af5f-708293cbeb73",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:bd9f8e6d-af65-4e5c-a680-30e531d47359"
         },
         {
@@ -1915,6 +2116,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1923,6 +2125,8 @@
           "source_table": "ual_events",
           "record_key": "68d52fca-831b-44c7-9f2e-e296504c5153",
           "basis": "accepted",
+          "item_id": "808c50a2-3319-4e11-9008-bdb29d2f4791",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:68d52fca-831b-44c7-9f2e-e296504c5153"
         },
         {
@@ -1938,6 +2142,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1946,6 +2151,8 @@
           "source_table": "ual_events",
           "record_key": "eb958f28-456d-4264-a2b2-9a9556d9c022",
           "basis": "accepted",
+          "item_id": "e4b15e4e-55c4-4727-bd71-918f69baed79",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:eb958f28-456d-4264-a2b2-9a9556d9c022"
         },
         {
@@ -1961,6 +2168,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1969,6 +2177,8 @@
           "source_table": "ual_events",
           "record_key": "1e900088-a2c2-445a-b53f-7289fa91a678",
           "basis": "accepted",
+          "item_id": "6281681d-fc36-4605-9726-ccff5adbebdd",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:1e900088-a2c2-445a-b53f-7289fa91a678"
         },
         {
@@ -1984,6 +2194,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -1992,6 +2203,8 @@
           "source_table": "ual_events",
           "record_key": "20112d42-a7a7-429a-99ef-7ba33303e322",
           "basis": "accepted",
+          "item_id": "b3676c40-9d4a-417f-8253-af092cb5b149",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:20112d42-a7a7-429a-99ef-7ba33303e322"
         },
         {
@@ -2007,6 +2220,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2015,6 +2229,8 @@
           "source_table": "ual_events",
           "record_key": "3cf3ad59-b4f0-4ead-b4a4-2bec03763442",
           "basis": "accepted",
+          "item_id": "270164c7-604f-4402-b275-7774eb3d12a5",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:3cf3ad59-b4f0-4ead-b4a4-2bec03763442"
         },
         {
@@ -2030,6 +2246,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2038,6 +2255,8 @@
           "source_table": "ual_events",
           "record_key": "74b84a36-05de-404b-b8a4-3e47c3de207f",
           "basis": "accepted",
+          "item_id": "c07f123b-5a2e-472d-b5a8-beefa8d52d5a",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:74b84a36-05de-404b-b8a4-3e47c3de207f"
         },
         {
@@ -2053,6 +2272,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2061,6 +2281,8 @@
           "source_table": "ual_events",
           "record_key": "866eb1b8-d8cd-4cdf-a139-db53ab0d6765",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "ual_events:866eb1b8-d8cd-4cdf-a139-db53ab0d6765"
         },
         {
@@ -2076,6 +2298,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2084,6 +2307,8 @@
           "source_table": "ual_events",
           "record_key": "a35f35f1-c3d0-4a71-926a-1f62bf262b71",
           "basis": "accepted",
+          "item_id": "53370755-1549-4108-90bb-95726c36e6e0",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:a35f35f1-c3d0-4a71-926a-1f62bf262b71"
         },
         {
@@ -2099,6 +2324,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2107,6 +2333,8 @@
           "source_table": "ual_events",
           "record_key": "a541fcb8-8c9d-43b5-a9dd-e34e4f03a88b",
           "basis": "accepted",
+          "item_id": "fbe23292-4d47-4ae5-ae31-f7c5b35e5279",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:a541fcb8-8c9d-43b5-a9dd-e34e4f03a88b"
         },
         {
@@ -2122,6 +2350,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2130,6 +2359,8 @@
           "source_table": "ual_events",
           "record_key": "663b5a87-6544-4a23-90af-8dd026b7210d",
           "basis": "accepted",
+          "item_id": "8c311598-1ce1-4378-9af6-e2eafa9cad5c",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:663b5a87-6544-4a23-90af-8dd026b7210d"
         },
         {
@@ -2145,6 +2376,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2153,6 +2385,8 @@
           "source_table": "ual_events",
           "record_key": "e0b46e09-d5fd-4004-8c15-04dfb0d422e1",
           "basis": "accepted",
+          "item_id": "0ff5b983-0c43-4e5c-9685-d4b0f5c29559",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:e0b46e09-d5fd-4004-8c15-04dfb0d422e1"
         },
         {
@@ -2168,6 +2402,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2176,6 +2411,8 @@
           "source_table": "ual_events",
           "record_key": "392a530a-2e10-4ea5-8df0-bc4a37ccd59f",
           "basis": "accepted",
+          "item_id": "294609a6-3f7f-4799-90ea-e35e86224d9b",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:392a530a-2e10-4ea5-8df0-bc4a37ccd59f"
         },
         {
@@ -2191,6 +2428,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2199,6 +2437,8 @@
           "source_table": "ual_events",
           "record_key": "faf6abd8-5e4a-4dd2-b57a-0766908a8e6e",
           "basis": "accepted",
+          "item_id": "394dd328-327c-4de1-bb2d-892f0238636a",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:faf6abd8-5e4a-4dd2-b57a-0766908a8e6e"
         },
         {
@@ -2214,6 +2454,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2222,6 +2463,8 @@
           "source_table": "ual_events",
           "record_key": "1fae1fdf-0bc7-4f3a-8131-93fd24cf66ca",
           "basis": "accepted",
+          "item_id": "b063e1f6-66c4-4171-8bd0-b8d4c2dbe3f6",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:1fae1fdf-0bc7-4f3a-8131-93fd24cf66ca"
         },
         {
@@ -2237,6 +2480,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2245,6 +2489,8 @@
           "source_table": "ual_events",
           "record_key": "89f51d12-5e13-440d-8f8b-3430da03e777",
           "basis": "accepted",
+          "item_id": "2a7366bb-5ca0-45a5-92b0-d9a1604a965c",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:89f51d12-5e13-440d-8f8b-3430da03e777"
         },
         {
@@ -2260,6 +2506,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2268,6 +2515,8 @@
           "source_table": "ual_events",
           "record_key": "971d6361-76f5-4344-b2c3-7854a05ee218",
           "basis": "accepted",
+          "item_id": "f1a57539-fe3f-450e-976b-0123b6fccae6",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:971d6361-76f5-4344-b2c3-7854a05ee218"
         },
         {
@@ -2283,6 +2532,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2291,6 +2541,8 @@
           "source_table": "ual_events",
           "record_key": "3d8528bd-e9a1-4ac8-85bd-fba1a4ef4bd1",
           "basis": "accepted",
+          "item_id": "4c7e2bbd-e973-4ce1-890c-0d652d2029bf",
+          "client": "python-requests/2.32.3",
           "row": "ual_events:3d8528bd-e9a1-4ac8-85bd-fba1a4ef4bd1"
         },
         {
@@ -2306,6 +2558,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2314,6 +2567,8 @@
           "source_table": "ual_events",
           "record_key": "9025ecf1-89ae-41e2-a0ed-dc7026889c51",
           "basis": "accepted",
+          "item_id": "6aabf718-4bd2-4983-a83e-6c98a08b0c59",
+          "client": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
           "row": "ual_events:9025ecf1-89ae-41e2-a0ed-dc7026889c51"
         },
         {
@@ -2329,6 +2584,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": "SharePoint Online Web Client Extensibility",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2337,6 +2593,8 @@
           "source_table": "ual_events",
           "record_key": "61f10dd9-a5bf-4a51-9bfa-b740461cbd3e",
           "basis": "accepted",
+          "item_id": "fe48bbed-1105-41d4-ba5e-1efbad9e8296",
+          "client": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
           "row": "ual_events:61f10dd9-a5bf-4a51-9bfa-b740461cbd3e"
         },
         {
@@ -2352,6 +2610,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2360,6 +2619,8 @@
           "source_table": "ual_events",
           "record_key": "f6d16aa1-f2d0-435c-a7aa-a855e7cc204a",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "ual_events:f6d16aa1-f2d0-435c-a7aa-a855e7cc204a"
         },
         {
@@ -2375,6 +2636,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": null,
           "owner": null,
@@ -2383,6 +2645,8 @@
           "source_table": "ual_events",
           "record_key": "fd70b160-29b1-44e6-832f-b1eb9ee02ece",
           "basis": "accepted",
+          "item_id": null,
+          "client": null,
           "row": "ual_events:fd70b160-29b1-44e6-832f-b1eb9ee02ece"
         },
         {
@@ -2398,6 +2662,7 @@
           "size_bytes": null,
           "item_time": null,
           "app": null,
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "0641c703-6d54-4235-ab65-8e4e9dc5f86a",
           "owner": null,
@@ -2406,6 +2671,8 @@
           "source_table": "ual_events",
           "record_key": "50a0f3ef-315c-49a9-9126-be5c36e59a4b",
           "basis": "accepted",
+          "item_id": "marlowe.rhodes@contoso.example",
+          "client": null,
           "row": "ual_events:50a0f3ef-315c-49a9-9126-be5c36e59a4b"
         },
         {
@@ -2420,7 +2687,8 @@
           "to": null,
           "size_bytes": null,
           "item_time": null,
-          "app": null,
+          "app": "Client=OWA;Action=ViaProxy",
+          "app_name": null,
           "ip": "203.0.113.2",
           "session_id": "0d1b6fc3-8287-4f81-9c3a-914b06989114",
           "owner": null,
@@ -2429,7 +2697,215 @@
           "source_table": "ual_events",
           "record_key": "38f3aef6-68f9-4842-ace1-4d564480e6f8",
           "basis": "accepted",
+          "item_id": null,
+          "client": "Client=OWA;Action=ViaProxy",
           "row": "ual_events:38f3aef6-68f9-4842-ace1-4d564480e6f8"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "account": "ollie.carter@contoso.example",
+      "tenant_key": "dfbdfe90-22c0-4154-b41b-ebdee4faea7e",
+      "scope": [
+        {
+          "kind": "ip",
+          "value": "203.0.113.2",
+          "windows": [
+            {
+              "start": "2026-09-02T09:30:00Z",
+              "end": "2026-09-02T11:05:00Z"
+            },
+            {
+              "start": "2026-09-03T09:13:00Z",
+              "end": "2026-09-03T10:39:00Z"
+            },
+            {
+              "start": "2026-09-04T09:00:00Z",
+              "end": "2026-09-04T10:00:00Z"
+            }
+          ],
+          "basis": "accepted"
+        }
+      ],
+      "tiles": [
+        {
+          "category": "mail_read",
+          "direct": 0,
+          "by_time": 0,
+          "qualifier": "1 folder synced",
+          "coverage": {
+            "status": "collected",
+            "reason": "1510 rows; Microsoft Learn contradicts itself on the licence (Audit Standard since 2024 vs E5).",
+            "remediation": null
+          },
+          "none_seen": false,
+          "pending": 0,
+          "adhoc": 0
+        },
+        {
+          "category": "mail_sent",
+          "direct": 0,
+          "by_time": 0,
+          "qualifier": null,
+          "coverage": {
+            "status": "collected",
+            "reason": "1214 rows",
+            "remediation": null
+          },
+          "none_seen": true,
+          "pending": 0,
+          "adhoc": 0
+        },
+        {
+          "category": "attachment",
+          "direct": 0,
+          "by_time": 0,
+          "qualifier": null,
+          "coverage": {
+            "status": "collected",
+            "reason": "5913 rows",
+            "remediation": null
+          },
+          "none_seen": true,
+          "pending": 0,
+          "adhoc": 0
+        },
+        {
+          "category": "file",
+          "direct": 0,
+          "by_time": 0,
+          "qualifier": null,
+          "coverage": {
+            "status": "collected",
+            "reason": "5913 rows",
+            "remediation": null
+          },
+          "none_seen": true,
+          "pending": 0,
+          "adhoc": 0
+        },
+        {
+          "category": "teams",
+          "direct": 0,
+          "by_time": 0,
+          "qualifier": null,
+          "coverage": {
+            "status": "collected",
+            "reason": "5913 rows",
+            "remediation": null
+          },
+          "none_seen": true,
+          "pending": 0,
+          "adhoc": 0
+        },
+        {
+          "category": "copilot",
+          "direct": 0,
+          "by_time": 0,
+          "qualifier": null,
+          "coverage": {
+            "status": "collected",
+            "reason": "5913 rows",
+            "remediation": null
+          },
+          "none_seen": true,
+          "pending": 0,
+          "adhoc": 0
+        },
+        {
+          "category": "other",
+          "direct": 1,
+          "by_time": 0,
+          "qualifier": null,
+          "coverage": {
+            "status": "collected",
+            "reason": "5913 rows",
+            "remediation": null
+          },
+          "none_seen": false,
+          "pending": 0,
+          "adhoc": 0
+        }
+      ],
+      "items": [
+        {
+          "account": "ollie.carter@contoso.example",
+          "category": "mail_read",
+          "attribution": "ip",
+          "accessed": "2026-09-03T09:13:00Z",
+          "action": "synced",
+          "item": null,
+          "location": "\\Inbox",
+          "from": null,
+          "to": null,
+          "size_bytes": null,
+          "item_time": null,
+          "app": "d3590ed6-52b3-4102-aeff-aad2292ab01c",
+          "app_name": "Microsoft Office",
+          "ip": "203.0.113.2",
+          "session_id": "e2df6dea-2302-4947-8fb8-78f7c498561d",
+          "owner": null,
+          "note": null,
+          "source": "ual_events:MailItemsAccessed",
+          "source_table": "ual_events",
+          "record_key": "554cd18e-5862-42a0-abcd-e88bf47e060f",
+          "basis": "accepted",
+          "item_id": null,
+          "client": "Client=MSExchangeRPC",
+          "row": "ual_events:554cd18e-5862-42a0-abcd-e88bf47e060f"
+        },
+        {
+          "account": "ollie.carter@contoso.example",
+          "category": "mail_read",
+          "attribution": "ip",
+          "accessed": "2026-09-03T09:39:00Z",
+          "action": "synced",
+          "item": null,
+          "location": "\\Inbox",
+          "from": null,
+          "to": null,
+          "size_bytes": null,
+          "item_time": null,
+          "app": "d3590ed6-52b3-4102-aeff-aad2292ab01c",
+          "app_name": "Microsoft Office",
+          "ip": "203.0.113.2",
+          "session_id": "e2df6dea-2302-4947-8fb8-78f7c498561d",
+          "owner": null,
+          "note": null,
+          "source": "ual_events:MailItemsAccessed",
+          "source_table": "ual_events",
+          "record_key": "5db2180d-1ca7-4f55-8966-4ee7860d56dd",
+          "basis": "accepted",
+          "item_id": null,
+          "client": "Client=MSExchangeRPC",
+          "row": "ual_events:5db2180d-1ca7-4f55-8966-4ee7860d56dd"
+        },
+        {
+          "account": "ollie.carter@contoso.example",
+          "category": "other",
+          "attribution": "ip",
+          "accessed": "2026-09-04T09:00:00Z",
+          "action": "Reset password (self-service)",
+          "item": "ollie.carter@contoso.example",
+          "location": "AzureActiveDirectory",
+          "from": null,
+          "to": null,
+          "size_bytes": null,
+          "item_time": null,
+          "app": null,
+          "app_name": null,
+          "ip": "203.0.113.2",
+          "session_id": null,
+          "owner": null,
+          "note": null,
+          "source": "directory_audits:Reset password (self-service)",
+          "source_table": "directory_audits",
+          "record_key": "directory_2ecfc1e4-c627-4c8f-b38c-70ab63b5f414_fdcjx_57298695",
+          "basis": "accepted",
+          "item_id": null,
+          "client": null,
+          "row": "directory_audits:directory_2ecfc1e4-c627-4c8f-b38c-70ab63b5f414_fdcjx_57298695"
         }
       ],
       "gaps": []

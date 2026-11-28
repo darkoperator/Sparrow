@@ -832,7 +832,7 @@ report lists as "Malicious".
   match; a message seen several times is listed as its accepted sighting when it has one, so a preview's accepted
   items are exactly the reviewed report's), and when any is not `accepted` the report is a preview: `"preview": true` in JSON, a first line `PREVIEW:
   includes pending or ad-hoc scope; not the reviewed report` in the text, the CSV message and the Markdown, scope lines
-  prefixed `PENDING` / `AD-HOC`, and the CSV's last column `basis`. Without these options (and in the app's export
+  prefixed `PENDING` / `AD-HOC`, and the CSV's `basis` column (after it come `item_id`, the InternetMessageId or the file, attachment, Teams message or object id, and `client`, the client string the record names). Without these options (and in the app's export
   menu) the report is the reviewed one.
 - **By time.** A record of the account with no IP and no Entra session (Teams Graph reads, most Copilot records) is
   attributed `time` when it falls in a window of the account's malicious activity: per flagged value, bursts of its

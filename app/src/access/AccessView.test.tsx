@@ -115,6 +115,15 @@ describe("AccessView for an account", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("/out/jdoe-access.csv");
   });
 
+  it("shows_the_message_id_when_there_is_no_subject_and_the_client_as_a_tooltip", async () => {
+    load(account({ items: [item({ item: null, item_id: "<a@x>", client: "Client=OWA;Mozilla/5.0" })] }));
+    render(<AccessView scope={{ kind: "account", value: A }} />);
+    const table = await screen.findByRole("table", { name: "Emails read" });
+    const row = within(table).getAllByRole("row")[1];
+    expect(within(row).getByText("<a@x>")).toBeInTheDocument();
+    expect(row.querySelector('td[title="Client=OWA;Mozilla/5.0"]')).not.toBeNull();
+  });
+
   it("renders_duplicate_looking_rows_each", async () => {
     const twin = item({ category: "copilot", record_key: "c1", item: "Q3.docx", location: null, action: "Read" });
     load(account({ items: [twin, { ...twin }] }));

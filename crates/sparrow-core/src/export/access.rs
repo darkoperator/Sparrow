@@ -21,8 +21,8 @@ pub fn preview_share(t: &Tile) -> Option<String> {
 use chrono::{DateTime, Utc};
 use std::io::Write;
 
-/// The CSV's columns; `basis` (accepted, pending, adhoc) is last so the earlier ones keep their places.
-pub const CSV_COLUMNS: [&str; 19] = [
+/// The CSV's columns; `basis` (accepted, pending, adhoc), `item_id` and `client` come after the original ones, which keep their places.
+pub const CSV_COLUMNS: [&str; 21] = [
     "account",
     "category",
     "attribution",
@@ -42,6 +42,8 @@ pub const CSV_COLUMNS: [&str; 19] = [
     "source",
     "record_id",
     "basis",
+    "item_id",
+    "client",
 ];
 
 fn iso(t: &DateTime<Utc>) -> String {
@@ -81,6 +83,8 @@ pub fn write_csv(report: &AccessReport, out: &mut (impl Write + ?Sized)) -> Resu
                 neutralise(&i.source),
                 neutralise(&i.record_key),
                 i.basis.as_str().to_string(),
+                text(&i.item_id),
+                text(&i.client),
             ])
             .map_err(csv_err)?;
         }
