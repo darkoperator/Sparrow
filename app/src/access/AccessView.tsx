@@ -124,7 +124,7 @@ const appText = (i: AccessItem) => i.app_name ?? i.app;
 /** The App cell's tooltip: the application id behind its name, and the client string the record names. */
 const appTitle = (i: AccessItem) => {
   const parts = [i.app_name && i.app ? i.app : null, i.client].filter((p): p is string => !!p);
-  return parts.length ? displaySafe(parts.join("\n")) : undefined;
+  return parts.length ? parts.map(displaySafe).join("\n") : undefined;
 };
 
 const ACCESS_COLUMNS: Record<string, ViewColumn<AccessItem>> = {

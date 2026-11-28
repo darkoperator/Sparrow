@@ -124,6 +124,14 @@ describe("AccessView for an account", () => {
     expect(row.querySelector('td[title="Client=OWA;Mozilla/5.0"]')).not.toBeNull();
   });
 
+  it("puts_a_real_newline_between_the_app_id_and_the_client_in_the_tooltip", async () => {
+    load(account({ items: [item({ app: "app-9", app_name: "Outlook", client: "Client=OWA" })] }));
+    render(<AccessView scope={{ kind: "account", value: A }} />);
+    const table = await screen.findByRole("table", { name: "Emails read" });
+    const td = within(table).getByText("Outlook").closest("td");
+    expect(td?.getAttribute("title")).toBe("app-9\nClient=OWA");
+  });
+
   it("renders_duplicate_looking_rows_each", async () => {
     const twin = item({ category: "copilot", record_key: "c1", item: "Q3.docx", location: null, action: "Read" });
     load(account({ items: [twin, { ...twin }] }));
