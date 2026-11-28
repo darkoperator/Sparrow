@@ -312,3 +312,94 @@ fn the_list_text_fallback_is_flagged_unpaired() {
         )
     );
 }
+
+fn ingest_into(case: &mut Case, base: &Path) {
+    let report = ingest_path(
+        case,
+        base,
+        &ParserRegistry::builtin(),
+        &IngestOptions::default(),
+    )
+    .unwrap();
+    assert!(!report.has_errors(), "{report:#?}");
+}
+
+/// A second capture holding the same record plus an unrelated one, so the file's bytes differ and it is parsed again.
+fn reingest(case: &mut Case, rec: Value) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = capture(dir.path());
+    write_json(&root, &[rec, send_as()]);
+    ingest_into(case, dir.path());
+}
+
+fn three_entries() -> Value {
+    source_items(
+        "HardDelete",
+        json!([
+            {"InternetMessageId": "<a@x>", "Subject": "S1"},
+            {"Subject": "S2"},
+            {"InternetMessageId": "<c@x>"}
+        ]),
+    )
+}
+
+#[test]
+fn reingesting_a_legacy_record_into_an_old_row_pairs_all_three_columns() {
+    let mut case = ingest_one(three_entries());
+    // Make the row look as an older build wrote it: unpaired flag, lists skipped the missing fields.
+    case.conn()
+        .execute_batch(
+            "UPDATE mailbox_audit_legacy SET items_paired = NULL, subjects = ['S1', 'S2'],
+               internet_message_ids = ['<a@x>', '<c@x>'] WHERE operation = 'HardDelete'",
+        )
+        .unwrap();
+    reingest(&mut case, three_entries());
+    assert_eq!(
+        lists_of(&case, "HardDelete"),
+        (
+            "[<a@x>, NULL, <c@x>]".to_string(),
+            "[S1, S2, NULL]".to_string(),
+            Some(true)
+        )
+    );
+}
+
+#[test]
+fn a_paired_row_is_not_overwritten_by_fill_missing() {
+    let mut case = ingest_one(three_entries());
+    case.conn()
+        .execute_batch(
+            "UPDATE mailbox_audit_legacy SET subjects = ['kept', 'kept', 'kept']
+             WHERE operation = 'HardDelete'",
+        )
+        .unwrap();
+    reingest(&mut case, three_entries());
+    assert_eq!(
+        lists_of(&case, "HardDelete"),
+        (
+            "[<a@x>, NULL, <c@x>]".to_string(),
+            "[kept, kept, kept]".to_string(),
+            Some(true)
+        )
+    );
+}
+
+#[test]
+fn an_unpaired_row_is_not_given_a_flag_alone() {
+    let mut case = ingest_one(three_entries());
+    case.conn()
+        .execute_batch(
+            "UPDATE mailbox_audit_legacy SET items_paired = NULL WHERE operation = 'HardDelete'",
+        )
+        .unwrap();
+    // Incoming copy is unpaired (text fallback): the stored NULL stays NULL.
+    let mut rec = source_items("HardDelete", json!(null));
+    rec["SourceItemSubjectsList"] = json!("Other");
+    rec["LastAccessed"] = json!("/Date(1788426000000)/");
+    reingest(&mut case, rec);
+    assert_eq!(
+        lists_of(&case, "HardDelete").2,
+        None,
+        "items_paired must stay NULL"
+    );
+}

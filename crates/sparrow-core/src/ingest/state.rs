@@ -468,16 +468,39 @@ fn update_existing(
     Ok(n as u64)
 }
 
+/// `mailbox_audit_legacy`: `items_paired`, `subjects` and `internet_message_ids` are one unit. Filling
+/// `items_paired` alone would vouch for lists an older build wrote misaligned, so the three are replaced together,
+/// and only when the stored row is unpaired (`items_paired` NULL) and the incoming copy of the same record is paired
+/// (TRUE). Returns the SQL condition (over the stored row `t` and the staged values `p`) and the member indexes.
+fn pairing_group(t: &str, cols: &[&Col]) -> Option<(String, Vec<usize>)> {
+    if t != "mailbox_audit_legacy" {
+        return None;
+    }
+    let idx = |name: &str| cols.iter().position(|c| c.name == name);
+    let paired = idx("items_paired")?;
+    let members = vec![paired, idx("subjects")?, idx("internet_message_ids")?];
+    Some((
+        format!("(t.items_paired IS NULL AND p.v{paired} = 'true')"),
+        members,
+    ))
+}
+
 /// Evidence tables (spec 4 "Dedup"): the stored copy of a record is never overwritten; a
 /// later copy fills only the columns that are still NULL (e.g. a portal export adding the
 /// session id a Graph export lacks). Filled columns are claimed by this collection in
 /// `column_collections`; `raw` gains only the keys it lacked. Returns the number of rows
 /// that gained a value.
 fn fill_missing(conn: &Connection, t: &str, cols: &[&Col], collection_id: i64) -> Result<u64> {
+    let group = pairing_group(t, cols);
     let fills = cols
         .iter()
         .enumerate()
-        .map(|(i, c)| format!("(t.{n} IS NULL AND p.v{i} IS NOT NULL) AS f{i}", n = c.name))
+        .map(|(i, c)| match &group {
+            Some((_, members)) if members.contains(&i) => {
+                format!("{} AS f{i}", group.as_ref().unwrap().0)
+            }
+            _ => format!("(t.{n} IS NULL AND p.v{i} IS NOT NULL) AS f{i}", n = c.name),
+        })
         .collect::<Vec<_>>()
         .join(", ");
     conn.execute_batch(&format!(
