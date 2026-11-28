@@ -1149,7 +1149,10 @@ fn sharing_notes_the_target() {
     assert_eq!(f.len(), 1);
     assert_eq!(
         (f[0].action.as_str(), f[0].note.as_deref()),
-        ("SharingSet", Some("shared with x@evil.example (external)"))
+        (
+            "SharingSet",
+            Some("shared with x@evil.example (external, specific-people link)")
+        )
     );
 }
 
@@ -1544,7 +1547,7 @@ fn a_sharing_record_with_a_file_child_keeps_its_target() {
     assert_eq!(all[0].item.as_deref(), Some("plan.docx"));
     assert_eq!(
         all[0].note.as_deref(),
-        Some("shared with x@evil.example (external)")
+        Some("shared with x@evil.example (external, anonymous link)")
     );
 }
 
@@ -2291,7 +2294,7 @@ fn csv_neutralises_every_text_column() {
         "contoso",
         json!({"record_id": R1, "item_type": "file", "is_onenote": false,
         "file_name": "+cmd.xlsx", "site_url": "@site/", "relative_url": "x", "application_name": "-app",
-        "list_item_id": "=id"}),
+        "list_item_id": "=id", "device_name": "=dev"}),
     );
     set_user_agent(&case, R1, "+ua");
     vflag(&case, "ip", IP, None, State::Accepted);
@@ -2308,6 +2311,7 @@ fn csv_neutralises_every_text_column() {
     assert_eq!(col("app"), "'-app");
     assert_eq!(col("item_id"), "'=id");
     assert_eq!(col("client"), "'+ua");
+    assert_eq!(col("device"), "'=dev");
 }
 
 #[test]
@@ -2929,7 +2933,10 @@ fn csv_has_the_basis_column() {
         &adhoc(ValueKind::Ip, "198.51.100.77"),
     )
     .unwrap();
-    assert_eq!(CSV_COLUMNS.len(), 22);
+    assert_eq!(CSV_COLUMNS.len(), 25);
+    assert_eq!(CSV_COLUMNS[22], "attachments");
+    assert_eq!(CSV_COLUMNS[23], "object_type");
+    assert_eq!(CSV_COLUMNS[24], "device");
     assert_eq!(CSV_COLUMNS[21], "throttled");
     assert_eq!(CSV_COLUMNS[18], "basis");
     assert_eq!(CSV_COLUMNS[19], "item_id");
@@ -2944,6 +2951,113 @@ fn csv_has_the_basis_column() {
     let mut rd = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
     let bases: Vec<String> = rd.records().map(|r| r.unwrap()[18].to_string()).collect();
     assert_eq!(bases, vec!["accepted", "adhoc"]);
+}
+
+fn send_ev(case: &Case, item: serde_json::Value) {
+    ual_ev(
+        case,
+        R1,
+        "Send",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        json!({ "Item": item }),
+    );
+    vflag(case, "ip", IP, None, State::Accepted);
+}
+
+#[test]
+fn sent_mail_carries_folder_size_attachments_and_audit_recipients() {
+    let case = Case::in_memory().unwrap();
+    send_ev(
+        &case,
+        json!({"InternetMessageId": "<s@x>", "SizeInBytes": 2048, "ParentFolder": {"Path": "\\Sent Items"},
+               "Attachments": "inv.pdf (1024b)",
+               "Recipients": [{"Address": "B@x.example"}, {"Address": "a@x.example"}]}),
+    );
+    let s = &items_of(&case, Category::MailSent)[0];
+    assert_eq!(s.location.as_deref(), Some("\\Sent Items"));
+    assert_eq!(s.size_bytes, Some(2048));
+    assert_eq!(s.attachments.as_deref(), Some("inv.pdf (1024b)"));
+    assert_eq!(s.to.as_deref(), Some("a@x.example; b@x.example"));
+}
+
+#[test]
+fn trace_recipients_win_over_audit_recipients() {
+    let case = Case::in_memory().unwrap();
+    send_ev(
+        &case,
+        json!({"InternetMessageId": "<s@x>", "Recipients": [{"Address": "b@x.example"}]}),
+    );
+    trace(&case, "<s@x>", JDOE, "cfo@contoso.example", "Wire", -5);
+    let s = &items_of(&case, Category::MailSent)[0];
+    assert_eq!(s.to.as_deref(), Some("cfo@contoso.example"));
+}
+
+#[test]
+fn sent_without_recipients_keeps_to_null() {
+    let case = Case::in_memory().unwrap();
+    send_ev(
+        &case,
+        json!({"InternetMessageId": "<s@x>", "Recipients": []}),
+    );
+    let s = &items_of(&case, Category::MailSent)[0];
+    assert_eq!(s.to, None);
+    assert_eq!(s.attachments, None);
+}
+
+#[test]
+fn file_items_carry_type_and_device() {
+    let case = Case::in_memory().unwrap();
+    ual_w(
+        &case,
+        R1,
+        "SharePoint",
+        "FileDownloaded",
+        Some(IP),
+        0,
+        "other",
+        json!({}),
+    );
+    insert_row(
+        &case,
+        "file_events",
+        "contoso",
+        json!({"record_id": R1, "item_type": "folder", "is_onenote": false, "file_name": "f",
+        "device_name": "LAPTOP-1"}),
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let f = &items_of(&case, Category::File)[0];
+    assert_eq!(f.object_type.as_deref(), Some("folder"));
+    assert_eq!(f.device.as_deref(), Some("LAPTOP-1"));
+}
+
+#[test]
+fn sharing_note_names_link_and_permission() {
+    let case = Case::in_memory().unwrap();
+    ual_w(
+        &case,
+        R1,
+        "OneDrive",
+        "AnonymousLinkCreated",
+        Some(IP),
+        0,
+        "other",
+        json!({}),
+    );
+    insert_row(
+        &case,
+        "sharing_events",
+        "contoso",
+        json!({"record_id": R1, "link_type": "anonymous", "permission": "edit", "is_external": false}),
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let f = &items_of(&case, Category::File)[0];
+    assert_eq!(
+        f.note.as_deref(),
+        Some("shared with someone (anonymous link, edit)")
+    );
 }
 
 #[test]

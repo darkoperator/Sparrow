@@ -447,6 +447,12 @@ export interface AccessItem {
   client: string | null;
   /** MailItemsAccessed was throttled when this record was written: the mailbox may have been read beyond the listed messages. */
   throttled: boolean;
+  /** The attachments a sent message carried, as recorded (`name (123b); name2 (456b)`). */
+  attachments: string | null;
+  /** A file event's item type (file, folder, page, list, other). */
+  object_type: string | null;
+  /** The device a file event names. */
+  device: string | null;
   /** `<source_table>:<record_key>`, as `sparrow mark flag --row` takes it. */
   row: string;
 }

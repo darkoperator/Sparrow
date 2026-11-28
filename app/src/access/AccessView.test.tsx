@@ -139,6 +139,16 @@ describe("AccessView for an account", () => {
     expect(within(table).getAllByText("throttled: treat the mailbox as fully read")).toHaveLength(1);
   });
 
+  it("shows_a_sent_items_attachments_and_a_files_type_and_device", async () => {
+    load(account({ items: [
+      item({ category: "mail_sent", record_key: "s1", action: "sent", attachments: "inv.pdf (1024b)" }),
+      item({ category: "file", record_key: "f1", item: "plan.docx", object_type: "folder", device: "LAPTOP-1" }),
+    ] }));
+    render(<AccessView scope={{ kind: "account", value: A }} />);
+    expect(await screen.findByText("attachments: inv.pdf (1024b)")).toBeTruthy();
+    expect(screen.getByText("folder · LAPTOP-1")).toBeTruthy();
+  });
+
   it("renders_duplicate_looking_rows_each", async () => {
     const twin = item({ category: "copilot", record_key: "c1", item: "Q3.docx", location: null, action: "Read" });
     load(account({ items: [twin, { ...twin }] }));

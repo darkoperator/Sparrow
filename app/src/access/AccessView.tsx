@@ -186,6 +186,8 @@ function ItemTable({ category, items, preview, showAccount }: { category: Access
                   {i.item === null && i.item_id ? <span className="mono">{displaySafe(i.item_id)}</span> : cell(i.item)}
                   {i.item !== null && i.item_id && <div className="meta mono">{displaySafe(i.item_id)}</div>}
                   {i.note && <div className="meta">{displaySafe(i.note)}</div>}
+                  {i.attachments && <div className="meta">attachments: {displaySafe(i.attachments)}</div>}
+                  {(i.object_type || i.device) && <div className="meta">{[i.object_type, i.device].filter((v) => v).map((v) => displaySafe(v as string)).join(" · ")}</div>}
                   {i.throttled && <div className="meta">throttled: treat the mailbox as fully read</div>}
                 </td>
                 <td>{cell(i.location)}</td>

@@ -53,6 +53,12 @@ pub struct Item {
     pub client: Option<String>,
     /// MailItemsAccessed was throttled when this record was written: the mailbox may have been read beyond the listed messages.
     pub throttled: bool,
+    /// The attachments a sent message carried, as recorded (`name (123b); name2 (456b)`).
+    pub attachments: Option<String>,
+    /// A file event's item type (file, folder, page, list, other).
+    pub object_type: Option<String>,
+    /// The device a file event names.
+    pub device: Option<String>,
     /// `<source_table>:<record_key>`: the argument `sparrow mark flag --row`, `note add` and `timeline-entry propose
     /// --evidence` take.
     pub row: String,
@@ -63,7 +69,7 @@ const UAL: &str = "attributed_ual a JOIN access_ual u ON u.record_id = a.rid";
 
 /// The item columns, in [`Item`] order after `category`: account, category, attribution, accessed (epoch us), action,
 /// item, location, from, to, size_bytes, item_time (epoch us), app, ip, session_id, owner, note, source, source_table,
-/// record_key, basis (rank), item_id, client, throttled. A message is kept once, as its sighting with the strongest basis (the earliest of those), so a
+/// record_key, basis (rank), item_id, client, throttled, attachments, object_type, device. A message is kept once, as its sighting with the strongest basis (the earliest of those), so a
 /// preview's accepted items are exactly the reviewed report's.
 fn mail_sql() -> String {
     format!(
@@ -107,12 +113,16 @@ fn mail_sql() -> String {
                  WHEN 'SendOnBehalf' THEN json_extract_string(u.audit_data, '$.SendOnBehalfOfUserSmtp') END, \
                  u.mailbox_upn)) AS mailbox, \
                'ual_events:' || u.operation AS source, a.source_table, a.record_key, a.basis, \
-               u.user_agent AS client \
+               u.user_agent AS client, json_extract_string(u.audit_data, '$.Item.ParentFolder.Path') AS folder, \
+               TRY_CAST(json_extract_string(u.audit_data, '$.Item.SizeInBytes') AS BIGINT) AS size, \
+               json_extract_string(u.audit_data, '$.Item.Attachments') AS attachments, \
+               nullif(array_to_string(list_sort(list_distinct(list_transform( \
+                 json_extract_string(u.audit_data, '$.Item.Recipients[*].Address'), x -> lower(x)))), '; '), '') AS arcpts \
              FROM {UAL} WHERE u.operation IN ('Send', 'SendAs', 'SendOnBehalf') \
            UNION ALL \
            SELECT a.account, a.attribution, a.event_time, l.operation, l.subjects[x.i], l.internet_message_ids[x.i], \
                l.app_id, l.client_ip, l.session_id, lower(l.mailbox_upn), 'mailbox_audit_legacy:' || l.operation, \
-               a.source_table, a.record_key, a.basis, l.client_info \
+               a.source_table, a.record_key, a.basis, l.client_info, NULL, NULL::BIGINT, NULL, NULL \
              FROM attributed a JOIN mailbox_audit_legacy l ON a.source_table = 'mailbox_audit_legacy' \
                AND a.record_key = l.record_key AND l.operation IN ('Send', 'SendAs', 'SendOnBehalf') \
              CROSS JOIN LATERAL (SELECT unnest(range(1, greatest(len(coalesce(l.internet_message_ids, [])), \
@@ -126,7 +136,7 @@ fn mail_sql() -> String {
          trace AS ( \
            SELECT internet_message_id AS imid, arg_min(subject, received) AS subject, \
                arg_min(sender, received) AS sender, \
-               string_agg(DISTINCT lower(recipient), '; ' ORDER BY lower(recipient)) AS rcpts, min(received) AS received \
+               string_agg(DISTINCT lower(recipient), '; ' ORDER BY lower(recipient)) AS rcpts, min(received) AS received, max(size_bytes) AS size \
              FROM message_trace WHERE internet_message_id IN (SELECT imid FROM reads UNION SELECT imid FROM sent) \
              GROUP BY 1), \
          mail AS ( \
@@ -136,18 +146,20 @@ fn mail_sql() -> String {
                t.sender AS \"from\", t.rcpts AS \"to\", r.size_bytes, epoch_us(t.received) AS item_time, r.app, r.ip, \
                r.session_id, CASE WHEN r.mailbox <> r.account THEN r.mailbox END AS owner, \
                CASE WHEN r.mailbox <> r.account THEN 'in mailbox ' || r.mailbox END AS note, r.source, \
-               r.source_table, r.record_key, r.basis, CASE WHEN r.access = 'sync' THEN NULL ELSE r.imid END, r.client, r.throttled \
+               r.source_table, r.record_key, r.basis, CASE WHEN r.access = 'sync' THEN NULL ELSE r.imid END, r.client, r.throttled, \
+               NULL, NULL, NULL \
              FROM reads r LEFT JOIN trace t ON t.imid = r.imid AND r.access <> 'sync' \
            UNION ALL \
            SELECT s.account, 'mail_sent', s.attribution, epoch_us(s.event_time), \
                CASE s.op WHEN 'SendAs' THEN 'sent as' WHEN 'SendOnBehalf' THEN 'sent on behalf of' ELSE 'sent' END, \
-               coalesce(s.subject, t.subject), NULL, coalesce(t.sender, s.mailbox), t.rcpts, NULL, \
+               coalesce(s.subject, t.subject), s.folder, coalesce(t.sender, s.mailbox), coalesce(t.rcpts, s.arcpts), \
+               coalesce(s.size, t.size), \
                epoch_us(t.received), s.app, s.ip, s.session_id, \
                CASE WHEN s.mailbox <> s.account THEN s.mailbox END, \
                CASE WHEN s.mailbox <> s.account THEN \
                  CASE s.op WHEN 'SendAs' THEN 'sent as ' WHEN 'SendOnBehalf' THEN 'sent on behalf of ' \
                    ELSE 'in mailbox ' END || s.mailbox END, \
-               s.source, s.source_table, s.record_key, s.basis, s.imid, s.client, FALSE \
+               s.source, s.source_table, s.record_key, s.basis, s.imid, s.client, FALSE, s.attachments, NULL, NULL \
              FROM sent s LEFT JOIN trace t ON t.imid = s.imid)"
     )
 }
@@ -176,38 +188,43 @@ fn rest_sql() -> String {
     format!(
         "shares AS ( \
            SELECT sh.record_id, string_agg(DISTINCT coalesce(sh.target_email, sh.target_user, 'someone') \
-               || CASE WHEN sh.is_external THEN ' (external)' ELSE '' END, '; ') AS targets \
+               || coalesce(' (' || nullif(concat_ws(', ', CASE WHEN sh.is_external THEN 'external' END, \
+                 CASE sh.link_type WHEN 'anonymous' THEN 'anonymous link' WHEN 'company' THEN 'company link' \
+                   WHEN 'specific_people' THEN 'specific-people link' END, \
+                 CASE WHEN sh.permission IN ('view', 'edit') THEN CAST(sh.permission AS VARCHAR) END), '') || ')', ''), \
+               '; ') AS targets \
              FROM sharing_events sh WHERE sh.record_id IN (SELECT rid FROM attributed_ual) GROUP BY 1), \
          files AS ( \
            SELECT a.account, 'file' AS category, {common} AS accessed, u.operation AS action, f.file_name AS item, \
                nullif(coalesce(f.site_url, '') || coalesce(f.relative_url, ''), '') AS location, NULL AS \"from\", NULL AS \"to\", \
                NULL::BIGINT AS size_bytes, NULL::BIGINT AS item_time, f.application_name AS app, u.client_ip AS ip, \
-               u.session_id, NULL AS owner, 'shared with ' || sh.targets AS note, {src}, f.list_item_id AS item_id, {ua} AS client, FALSE AS throttled \
+               u.session_id, NULL AS owner, 'shared with ' || sh.targets AS note, {src}, f.list_item_id AS item_id, {ua} AS client, FALSE AS throttled, \
+               NULL AS attachments, CAST(f.item_type AS VARCHAR) AS object_type, f.device_name AS device \
              FROM {UAL} JOIN file_events f ON f.record_id = u.record_id LEFT JOIN shares sh ON sh.record_id = u.record_id \
            UNION ALL \
            SELECT a.account, 'file', {common}, u.operation, NULL, NULL, NULL, NULL, NULL, NULL, u.app_id, {tail_ip}, \
-               NULL, 'shared with ' || sh.targets, {src}, NULL, {ua}, FALSE \
+               NULL, 'shared with ' || sh.targets, {src}, NULL, {ua}, FALSE, NULL, NULL, NULL \
              FROM {UAL} JOIN shares sh ON sh.record_id = u.record_id \
                WHERE u.record_id NOT IN (SELECT record_id FROM file_events)), \
          rest AS ( \
            SELECT * FROM files \
            UNION ALL \
            SELECT a.account, 'attachment', {common}, 'accessed', coalesce({att_name}, {att_id}), NULL, NULL, NULL, \
-               TRY_CAST({att_size} AS BIGINT), NULL, u.app_id, {tail}, {src}, {att_id}, {ua}, FALSE \
+               TRY_CAST({att_size} AS BIGINT), NULL, u.app_id, {tail}, {src}, {att_id}, {ua}, FALSE, NULL, NULL, NULL \
              FROM {UAL} WHERE u.operation = 'AttachmentAccess' \
            UNION ALL \
            SELECT a.account, 'teams', {common}, u.operation, coalesce({chat}, {item_name}, {msg_id}), {thread}, NULL, \
-               NULL, NULL, NULL, u.app_id, {tail}, {src}, {msg_id}, {ua}, FALSE \
+               NULL, NULL, NULL, u.app_id, {tail}, {src}, {msg_id}, {ua}, FALSE, NULL, NULL, NULL \
              FROM {UAL} WHERE u.workload = 'MicrosoftTeams' AND u.operation IS DISTINCT FROM 'CopilotInteraction' \
            UNION ALL \
            SELECT a.account, 'copilot', {common}, coalesce(json_extract_string(r.res, '$.Action'), 'read'), \
                json_extract_string(r.res, '$.Name'), json_extract_string(r.res, '$.SiteUrl'), NULL, NULL, NULL, NULL, \
-               u.app_id, u.client_ip, u.session_id, NULL, 'via Copilot in ' || coalesce({host}, 'an app'), {src}, NULL, {ua}, FALSE \
+               u.app_id, u.client_ip, u.session_id, NULL, 'via Copilot in ' || coalesce({host}, 'an app'), {src}, NULL, {ua}, FALSE, NULL, NULL, NULL \
              FROM {UAL} CROSS JOIN LATERAL (SELECT unnest(json_extract(u.audit_data, \
                '$.CopilotEventData.AccessedResources[*]')) AS res) r WHERE u.operation = 'CopilotInteraction' \
            UNION ALL \
            SELECT a.account, 'copilot', {common}, 'prompt', NULL, NULL, NULL, NULL, NULL, NULL, u.app_id, {tail_ip}, \
-               NULL, 'Copilot in ' || coalesce({host}, 'an app'), {src}, NULL, {ua}, FALSE \
+               NULL, 'Copilot in ' || coalesce({host}, 'an app'), {src}, NULL, {ua}, FALSE, NULL, NULL, NULL \
              FROM {UAL} WHERE u.operation = 'CopilotInteraction' AND coalesce(json_array_length(u.audit_data, \
                '$.CopilotEventData.AccessedResources'), 0) = 0 \
            UNION ALL \
@@ -215,7 +232,7 @@ fn rest_sql() -> String {
                coalesce(q.query_text, u.object_id, e.target), coalesce(e.workload, a.source_table), NULL, NULL, NULL, NULL, \
                coalesce(u.app_id, e.app_id, e.user_agent), e.ip, u.session_id, NULL, NULL, \
                a.source_table || ':' || coalesce(e.operation, ''), a.source_table, a.record_key, a.basis, u.object_id, \
-               coalesce(u.user_agent, e.user_agent), FALSE \
+               coalesce(u.user_agent, e.user_agent), FALSE, NULL, NULL, NULL \
              FROM attributed a JOIN events e USING (source_table, record_key) \
              LEFT JOIN attributed_ual au ON au.source_table = a.source_table AND au.record_key = a.record_key \
              LEFT JOIN access_ual u ON u.record_id = au.rid \
@@ -345,6 +362,9 @@ pub fn items_timed(
             item_id: r.get(20)?,
             client: r.get(21)?,
             throttled: r.get(22)?,
+            attachments: r.get(23)?,
+            object_type: r.get(24)?,
+            device: r.get(25)?,
             row: String::new(),
         })
     })?;
