@@ -140,6 +140,9 @@ pub enum Cell {
     /// Timestamp text (ISO, `/Date(ms)/` or culture-formatted), parsed when staged.
     Time(String),
     List(Vec<String>),
+    /// A list whose elements may be NULL (staged as a JSON array with `null`s, which the loader casts to real
+    /// NULL elements of a `VARCHAR[]`).
+    NullableList(Vec<Option<String>>),
     Json(Value),
 }
 
@@ -169,6 +172,15 @@ impl Cell {
         }
     }
 
+    /// Like [`Cell::list`], with NULL elements kept in place; an empty list is stored as NULL.
+    pub fn nullable_list(v: Vec<Option<String>>) -> Cell {
+        if v.is_empty() {
+            Cell::Null
+        } else {
+            Cell::NullableList(v)
+        }
+    }
+
     pub fn json(v: Option<Value>) -> Cell {
         v.map_or(Cell::Null, Cell::Json)
     }
@@ -186,6 +198,7 @@ impl Cell {
                     .rfc3339(),
             ),
             Cell::List(v) => Some(Value::from(v.clone()).to_string()),
+            Cell::NullableList(v) => Some(Value::from(v.clone()).to_string()),
             Cell::Json(v) => Some(v.to_string()),
         })
     }

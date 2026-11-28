@@ -45,6 +45,7 @@ const COLS: &[&str] = &[
     "cross_mailbox",
     "subjects",
     "internet_message_ids",
+    "items_paired",
     "session_id",
     "app_id",
     "client_app_id",
@@ -80,6 +81,54 @@ fn item_values(rec: &Rec, direct: &str, field: &str, list: &str) -> Vec<String> 
         out.extend(rec.text(list));
     }
     out
+}
+
+/// The message ids and subjects of a record, index-aligned: the direct item
+/// `(ItemInternetMessageId, ItemSubject)` first, then each `SourceItems` entry
+/// `(InternetMessageId, Subject)`, an entry or item counting when it has either field, identical pairs
+/// collapsed. A missing field is a NULL element, so both lists have the same length. Without a direct item or
+/// `SourceItems` the two `SourceItem*List` texts are used, unpaired. The flag says whether the lists are paired.
+struct Items {
+    ids: Vec<Option<String>>,
+    subjects: Vec<Option<String>>,
+    paired: bool,
+}
+
+fn paired_items(rec: &Rec) -> Items {
+    let mut pairs: Vec<(Option<String>, Option<String>)> = Vec::new();
+    let mut push = |pair: (Option<String>, Option<String>)| {
+        if (pair.0.is_some() || pair.1.is_some()) && !pairs.contains(&pair) {
+            pairs.push(pair);
+        }
+    };
+    push((rec.text("ItemInternetMessageId"), rec.text("ItemSubject")));
+    if let Some(Value::Array(items)) = get_ci(rec.map(), "SourceItems") {
+        for item in items.iter().filter_map(Value::as_object) {
+            let item = Rec::new(item, false);
+            push((item.text("InternetMessageId"), item.text("Subject")));
+        }
+    }
+    if pairs.is_empty() {
+        return Items {
+            ids: rec
+                .text("SourceItemInternetMessageIdsList")
+                .into_iter()
+                .map(Some)
+                .collect(),
+            subjects: rec
+                .text("SourceItemSubjectsList")
+                .into_iter()
+                .map(Some)
+                .collect(),
+            paired: false,
+        };
+    }
+    let (ids, subjects) = pairs.into_iter().unzip();
+    Items {
+        ids,
+        subjects,
+        paired: true,
+    }
 }
 
 /// mailbox_audit_legacy.record_key (see the table COMMENT).
@@ -135,6 +184,7 @@ impl ArtifactParser for MailboxAuditParser {
                 continue;
             };
             let time = rec.text("LastAccessed");
+            let items = paired_items(&rec);
             let mut c = CellRow::new(COLS);
             c.set(
                 "time_tz_assumed",
@@ -169,24 +219,9 @@ impl ArtifactParser for MailboxAuditParser {
                 "cross_mailbox",
                 Cell::bool(rec.bool("CrossMailboxOperation")),
             )
-            .set(
-                "subjects",
-                Cell::list(item_values(
-                    &rec,
-                    "ItemSubject",
-                    "Subject",
-                    "SourceItemSubjectsList",
-                )),
-            )
-            .set(
-                "internet_message_ids",
-                Cell::list(item_values(
-                    &rec,
-                    "ItemInternetMessageId",
-                    "InternetMessageId",
-                    "SourceItemInternetMessageIdsList",
-                )),
-            )
+            .set("subjects", Cell::nullable_list(items.subjects))
+            .set("internet_message_ids", Cell::nullable_list(items.ids))
+            .set("items_paired", Cell::bool(Some(items.paired)))
             .set("session_id", Cell::text(rec.text("SessionId")))
             .set("app_id", Cell::text(lower(rec.text("AppId"))))
             .set("client_app_id", Cell::text(lower(rec.text("ClientAppId"))));

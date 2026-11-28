@@ -180,6 +180,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "trace_subject_unwrap",
         sql: include_str!("../../migrations/0034_trace_subject_unwrap.sql"),
     },
+    Migration {
+        version: 35,
+        name: "legacy_items_paired",
+        sql: include_str!("../../migrations/0035_legacy_items_paired.sql"),
+    },
 ];
 
 /// The migration that adds the Phase 7 analyst tables and the audit trail.

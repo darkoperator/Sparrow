@@ -99,7 +99,7 @@ fn mail_sql() -> String {
                l.app_id, l.client_ip, \
                l.session_id, lower(l.mailbox_upn), 'mailbox_audit_legacy:' || l.operation, a.source_table, \
                a.record_key, x.i - 1, a.basis, l.client_info, FALSE, \
-               CASE WHEN len(coalesce(l.internet_message_ids, [])) <= 1 THEN l.subjects[x.i] END \
+               CASE WHEN l.items_paired OR len(coalesce(l.internet_message_ids, [])) <= 1 THEN l.subjects[x.i] END \
              FROM attributed a JOIN mailbox_audit_legacy l ON a.source_table = 'mailbox_audit_legacy' \
                AND a.record_key = l.record_key \
                AND l.operation IN ('MailItemsAccessed', 'MessageBind') \
@@ -131,7 +131,8 @@ fn mail_sql() -> String {
              FROM {UAL} WHERE u.operation IN ('Send', 'SendAs', 'SendOnBehalf') \
            UNION ALL \
            SELECT a.account, a.attribution, a.event_time, l.operation, \
-               CASE WHEN len(coalesce(l.internet_message_ids, [])) <= 1 THEN l.subjects[x.i] END, l.internet_message_ids[x.i], \
+               CASE WHEN l.items_paired OR len(coalesce(l.internet_message_ids, [])) <= 1 THEN l.subjects[x.i] END, \
+               l.internet_message_ids[x.i], \
                l.app_id, l.client_ip, l.session_id, lower(l.mailbox_upn), 'mailbox_audit_legacy:' || l.operation, \
                a.source_table, a.record_key, a.basis, l.client_info, NULL, NULL::BIGINT, NULL, NULL \
              FROM attributed a JOIN mailbox_audit_legacy l ON a.source_table = 'mailbox_audit_legacy' \

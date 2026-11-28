@@ -961,6 +961,75 @@ fn legacy(case: &Case, key: &'static str, op: &str, ids: &[&str], subjects: &[&s
     );
 }
 
+fn legacy_paired(
+    case: &Case,
+    key: &'static str,
+    ids: serde_json::Value,
+    subjects: serde_json::Value,
+) {
+    insert_row(
+        case,
+        "mailbox_audit_legacy",
+        "contoso",
+        json!({"record_key": key, "operation": "MessageBind", "mailbox_upn": JDOE, "client_ip": IP,
+               "folder_path": "\\Inbox", "internet_message_ids": ids, "subjects": subjects,
+               "items_paired": true, "event_time": ts(t0())}),
+    );
+    put(
+        case,
+        &Ev {
+            table: "mailbox_audit_legacy",
+            key,
+            actor: Some(JDOE),
+            owner: Some(JDOE),
+            ip: Some(IP),
+            ..Ev::default()
+        },
+    );
+}
+
+#[test]
+fn paired_entries_keep_their_own_subjects() {
+    let case = Case::in_memory().unwrap();
+    legacy_paired(
+        &case,
+        "mal-1",
+        json!(["<a@x>", null, "<c@x>"]),
+        json!(["S1", "S2", null]),
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 3, "{reads:?}");
+    let subject_of = |imid: Option<&str>| {
+        reads
+            .iter()
+            .find(|i| i.item_id.as_deref() == imid)
+            .unwrap_or_else(|| panic!("no read for {imid:?}: {reads:?}"))
+            .item
+            .clone()
+    };
+    assert_eq!(subject_of(Some("<a@x>")).as_deref(), Some("S1"));
+    assert_eq!(subject_of(None).as_deref(), Some("S2"));
+    assert_eq!(subject_of(Some("<c@x>")), None);
+}
+
+#[test]
+fn an_unpaired_multi_message_record_still_takes_no_subject() {
+    // Rows written by an older build: items_paired is NULL, the lists may be misaligned.
+    let case = Case::in_memory().unwrap();
+    legacy(
+        &case,
+        "mal-1",
+        "MessageBind",
+        &["<a@x>", "<b@x>"],
+        &["First", "Second"],
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 2, "{reads:?}");
+    assert!(reads.iter().all(|i| i.item.is_none()), "{reads:?}");
+}
+
 #[test]
 fn a_legacy_read_of_several_messages_lists_each() {
     let case = Case::in_memory().unwrap();

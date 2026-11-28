@@ -605,6 +605,7 @@ pub static MAILBOX_AUDIT_LEGACY: TableSpec = TableSpec {
         col("cross_mailbox", B),
         col("subjects", L),
         col("internet_message_ids", L),
+        col("items_paired", B),
         col("session_id", V),
         col("app_id", V),
         col("client_app_id", V),

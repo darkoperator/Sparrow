@@ -193,3 +193,122 @@ fn record_without_a_time_is_a_parse_error_and_other_shapes_are_not_supported() {
     let (_case, report) = ingest(dir.path());
     assert_eq!(row(&report, &json_rel()).status, FileStatus::NotSupported);
 }
+
+fn lists_of(case: &Case, operation: &str) -> (String, String, Option<bool>) {
+    case.conn()
+        .query_row(
+            &format!(
+                "SELECT CAST(internet_message_ids AS VARCHAR), CAST(subjects AS VARCHAR), items_paired
+                 FROM mailbox_audit_legacy WHERE operation = '{operation}'"
+            ),
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap()
+}
+
+fn ingest_one(rec: Value) -> Case {
+    let dir = tempfile::tempdir().unwrap();
+    let root = capture(dir.path());
+    write_json(&root, &[rec]);
+    let (case, report) = ingest(dir.path());
+    assert!(!report.has_errors(), "{report:#?}");
+    case
+}
+
+fn source_items(operation: &str, items: Value) -> Value {
+    json!({
+        "Operation": operation, "OperationResult": "Succeeded", "LogonType": "Owner",
+        "ClientIPAddress": "203.0.113.10", "MailboxOwnerUPN": "Bob@contoso.example",
+        "SourceItems": items, "LastAccessed": "/Date(1788426000000)/"
+    })
+}
+
+#[test]
+fn source_items_stay_paired() {
+    let case = ingest_one(source_items(
+        "HardDelete",
+        json!([
+            {"InternetMessageId": "<a@x>", "Subject": "S1"},
+            {"Subject": "S2"},
+            {"InternetMessageId": "<c@x>"}
+        ]),
+    ));
+    assert_eq!(
+        lists_of(&case, "HardDelete"),
+        (
+            "[<a@x>, NULL, <c@x>]".to_string(),
+            "[S1, S2, NULL]".to_string(),
+            Some(true)
+        )
+    );
+    // Real NULL elements: not the text "null", not empty strings.
+    assert_eq!(
+        count(
+            &case,
+            "SELECT count(*) FROM mailbox_audit_legacy WHERE internet_message_ids[2] IS NULL
+               AND subjects[3] IS NULL AND subjects[2] = 'S2' AND internet_message_ids[3] = '<c@x>'
+               AND len(internet_message_ids) = 3 AND len(subjects) = 3
+               AND NOT list_contains(internet_message_ids, 'null') AND NOT list_contains(subjects, 'null')
+               AND NOT list_contains(subjects, '') AND NOT list_contains(internet_message_ids, '')"
+        ),
+        1
+    );
+}
+
+#[test]
+fn repeated_subjects_stay_paired() {
+    let case = ingest_one(source_items(
+        "HardDelete",
+        json!([
+            {"InternetMessageId": "<a@x>", "Subject": "RE"},
+            {"InternetMessageId": "<b@x>", "Subject": "RE"}
+        ]),
+    ));
+    assert_eq!(
+        lists_of(&case, "HardDelete"),
+        (
+            "[<a@x>, <b@x>]".to_string(),
+            "[RE, RE]".to_string(),
+            Some(true)
+        )
+    );
+}
+
+#[test]
+fn the_direct_item_comes_first_and_identical_pairs_collapse() {
+    let mut rec = source_items(
+        "SendAs",
+        json!([
+            {"InternetMessageId": "<d@x>", "Subject": "Direct"},
+            {"InternetMessageId": "<e@x>", "Subject": "Direct"}
+        ]),
+    );
+    rec["ItemInternetMessageId"] = json!("<d@x>");
+    rec["ItemSubject"] = json!("Direct");
+    let case = ingest_one(rec);
+    assert_eq!(
+        lists_of(&case, "SendAs"),
+        (
+            "[<d@x>, <e@x>]".to_string(),
+            "[Direct, Direct]".to_string(),
+            Some(true)
+        )
+    );
+}
+
+#[test]
+fn the_list_text_fallback_is_flagged_unpaired() {
+    let mut rec = source_items("HardDelete", json!(null));
+    rec["SourceItemSubjectsList"] = json!("Only subject");
+    rec["SourceItemInternetMessageIdsList"] = json!("<z@x>");
+    let case = ingest_one(rec);
+    assert_eq!(
+        lists_of(&case, "HardDelete"),
+        (
+            "[<z@x>]".to_string(),
+            "[Only subject]".to_string(),
+            Some(false)
+        )
+    );
+}

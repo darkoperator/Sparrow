@@ -1795,3 +1795,29 @@ fn migration_0034_fixes_only_portal_rows() {
         ]
     );
 }
+
+#[test]
+fn migration_0035_adds_items_paired_and_leaves_old_rows_null() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("v34.duckdb");
+    {
+        let conn = conn_at(&path, 34);
+        conn.execute_batch(
+            r#"INSERT INTO mailbox_audit_legacy (record_key, collection_id, operation, subjects, internet_message_ids)
+               VALUES ('k1', 1, 'MessageBind', ['S1', 'S2'], ['<a@x>', '<b@x>']);"#,
+        )
+        .unwrap();
+    }
+    let (from, to) = Case::upgrade(&path).unwrap();
+    assert_eq!((from, to), (34, latest_version()));
+    let case = Case::open_read_only(&path).unwrap();
+    let (paired_is_null, n): (bool, i64) = case
+        .conn()
+        .query_row(
+            "SELECT items_paired IS NULL, len(subjects) FROM mailbox_audit_legacy",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((paired_is_null, n), (true, 2));
+}
