@@ -3332,3 +3332,147 @@ fn sent_size_falls_back_to_the_trace_size() {
     let s = &items_of(&case, Category::MailSent)[0];
     assert_eq!(s.size_bytes, Some(4096));
 }
+
+// Subjects from the read's own record.
+
+fn subject_audit(subject: &str) -> serde_json::Value {
+    json!({"Folders": [{"Path": "\\Inbox", "FolderItems": [
+        {"InternetMessageId": "<a@x>", "Subject": subject}, {"InternetMessageId": "<b@x>"}]}]})
+}
+
+fn mia_subject_case(subject: &str) -> Case {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "MailItemsAccessed",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        subject_audit(subject),
+    );
+    mia_item(&case, R1, 0, "bind", "\\Inbox", Some("<a@x>"), 10);
+    mia_item(&case, R1, 1, "bind", "\\Inbox", Some("<b@x>"), 20);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    case
+}
+
+fn read_item(case: &Case, imid: &str) -> Item {
+    items_of(case, Category::MailRead)
+        .into_iter()
+        .find(|i| i.item_id.as_deref() == Some(imid))
+        .unwrap()
+}
+
+#[test]
+fn mail_read_takes_the_subject_from_its_record() {
+    let case = mia_subject_case("Q3 invoices");
+    assert_eq!(
+        read_item(&case, "<a@x>").item.as_deref(),
+        Some("Q3 invoices")
+    );
+    assert_eq!(read_item(&case, "<b@x>").item, None);
+}
+
+#[test]
+fn the_trace_subject_wins_over_the_record() {
+    let case = mia_subject_case("Q3 invoices");
+    trace(
+        &case,
+        "<a@x>",
+        "ap@vendor.example",
+        JDOE,
+        "From trace",
+        3600,
+    );
+    assert_eq!(
+        read_item(&case, "<a@x>").item.as_deref(),
+        Some("From trace")
+    );
+}
+
+#[test]
+fn a_trace_row_without_a_subject_falls_back_to_the_record() {
+    let case = mia_subject_case("Q3 invoices");
+    insert_row(
+        &case,
+        "message_trace",
+        "contoso",
+        json!({"record_key": "mt-nosubj", "internet_message_id": "<a@x>", "sender": "ap@vendor.example",
+               "recipient": JDOE, "subject": null, "received": ts(t0() - Duration::seconds(3600))}),
+    );
+    assert_eq!(
+        read_item(&case, "<a@x>").item.as_deref(),
+        Some("Q3 invoices")
+    );
+}
+
+#[test]
+fn the_kept_sighting_supplies_the_subject() {
+    let case = Case::in_memory().unwrap();
+    for (key, secs, subject) in [(R1, 0, "Old"), (R2, 60, "New")] {
+        ual_ev(
+            &case,
+            key,
+            "MailItemsAccessed",
+            JDOE,
+            JDOE,
+            Some(IP),
+            secs,
+            json!({"Folders": [{"Path": "\\Inbox", "FolderItems": [
+                {"InternetMessageId": "<a@x>", "Subject": subject}]}]}),
+        );
+        mia_item(&case, key, 0, "bind", "\\Inbox", Some("<a@x>"), 10);
+    }
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1, "{reads:?}");
+    assert_eq!(reads[0].item.as_deref(), Some("Old"));
+}
+
+#[test]
+fn a_legacy_bind_takes_its_stored_subject() {
+    let case = Case::in_memory().unwrap();
+    legacy(
+        &case,
+        "mal-1",
+        "MessageBind",
+        &["<a@x>"],
+        &["Legacy subject"],
+    );
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1, "{reads:?}");
+    assert_eq!(reads[0].item.as_deref(), Some("Legacy subject"));
+}
+
+#[test]
+fn a_synced_folder_has_no_subject() {
+    let case = Case::in_memory().unwrap();
+    ual_ev(
+        &case,
+        R1,
+        "MailItemsAccessed",
+        JDOE,
+        JDOE,
+        Some(IP),
+        0,
+        subject_audit("Q3 invoices"),
+    );
+    mia_item(&case, R1, 0, "sync", "\\Inbox", None, 0);
+    vflag(&case, "ip", IP, None, State::Accepted);
+    let reads = items_of(&case, Category::MailRead);
+    assert_eq!(reads.len(), 1);
+    assert_eq!(
+        (reads[0].action.as_str(), reads[0].item.as_deref()),
+        ("synced", None)
+    );
+}
+
+#[test]
+fn csv_neutralises_a_record_subject() {
+    let case = mia_subject_case("=cmd");
+    let (csv, _) = exported(&case);
+    assert!(csv.contains(",'=cmd,"), "{csv}");
+}

@@ -75,24 +75,30 @@ fn mail_sql() -> String {
     format!(
         "attributed_ual AS MATERIALIZED (SELECT *, TRY_CAST(record_key AS UUID) AS rid FROM attributed \
            WHERE source_table = 'ual_events'), \
+         mia_subjects AS ( \
+           SELECT u.record_id, json_extract_string(fi, '$.InternetMessageId') AS imid, \
+               min(json_extract_string(fi, '$.Subject')) AS subject \
+             FROM access_ual u, unnest(json_extract(u.audit_data, '$.Folders[*].FolderItems[*]')) AS f(fi) \
+             WHERE u.operation = 'MailItemsAccessed' GROUP BY 1, 2), \
          reads_raw AS ( \
            SELECT a.account, a.attribution, a.event_time, CAST(m.access_type AS VARCHAR) AS access, m.folder_path, \
                m.internet_message_id AS imid, m.size_bytes, u.app_id AS app, u.client_ip AS ip, u.session_id, \
                lower(u.mailbox_upn) AS mailbox, 'ual_events:MailItemsAccessed' AS source, a.source_table, \
                a.record_key, m.item_ordinal AS ord, a.basis, u.user_agent AS client, \
-               coalesce(m.is_throttled, FALSE) AS throttled \
+               coalesce(m.is_throttled, FALSE) AS throttled, ms.subject \
              FROM {UAL} JOIN mail_items_accessed m ON m.record_id = u.record_id \
+             LEFT JOIN mia_subjects ms ON ms.record_id = u.record_id AND ms.imid = m.internet_message_id \
            UNION ALL \
            SELECT a.account, a.attribution, a.event_time, CAST(m.access_type AS VARCHAR), m.folder_path, \
                m.internet_message_id, m.size_bytes, NULL, m.client_ip, m.session_id, lower(m.user_upn), \
-               'mail_items_accessed:MailItemsAccessed', a.source_table, a.record_key, m.item_ordinal, a.basis, NULL, coalesce(m.is_throttled, FALSE) \
+               'mail_items_accessed:MailItemsAccessed', a.source_table, a.record_key, m.item_ordinal, a.basis, NULL, coalesce(m.is_throttled, FALSE), NULL \
              FROM attributed a JOIN mail_items_accessed m ON a.source_table = 'mail_items_accessed' \
                AND a.record_key = m.item_key \
            UNION ALL \
            SELECT a.account, a.attribution, a.event_time, 'bind', l.folder_path, l.internet_message_ids[x.i], NULL, \
                l.app_id, l.client_ip, \
                l.session_id, lower(l.mailbox_upn), 'mailbox_audit_legacy:' || l.operation, a.source_table, \
-               a.record_key, x.i - 1, a.basis, l.client_info, FALSE \
+               a.record_key, x.i - 1, a.basis, l.client_info, FALSE, l.subjects[x.i] \
              FROM attributed a JOIN mailbox_audit_legacy l ON a.source_table = 'mailbox_audit_legacy' \
                AND a.record_key = l.record_key \
                AND l.operation IN ('MailItemsAccessed', 'MessageBind') \
@@ -148,7 +154,7 @@ fn mail_sql() -> String {
          mail AS ( \
            SELECT r.account, 'mail_read' AS category, r.attribution, epoch_us(r.event_time) AS accessed, \
                CASE WHEN r.access = 'sync' THEN 'synced' WHEN r.imid IS NULL THEN 'read (no message id)' ELSE 'read' END AS action, \
-               CASE WHEN r.access = 'sync' THEN NULL ELSE t.subject END AS item, r.folder_path AS location, \
+               CASE WHEN r.access = 'sync' THEN NULL ELSE coalesce(t.subject, r.subject) END AS item, r.folder_path AS location, \
                t.sender AS \"from\", t.rcpts AS \"to\", r.size_bytes, epoch_us(t.received) AS item_time, r.app, r.ip, \
                r.session_id, CASE WHEN r.mailbox <> r.account THEN r.mailbox END AS owner, \
                CASE WHEN r.mailbox <> r.account THEN 'in mailbox ' || r.mailbox END AS note, r.source, \
