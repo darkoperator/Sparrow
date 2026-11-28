@@ -1395,3 +1395,157 @@ fn hawk4_audit_config_matches_the_audit_profile() {
         "true"
     );
 }
+
+/// Copy `from` into `to`, leaving out every file the discovery registry classifies as message
+/// trace (`message_trace` or `message_trace_events`). Returns how many files it left out.
+fn copy_without_message_trace(from: &Path, to: &Path) -> usize {
+    use sparrow_core::discovery::registry::Registry;
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else {
+                out.push(p);
+            }
+        }
+    }
+    let mut omitted = std::collections::BTreeSet::new();
+    for c in discover_collections(from).unwrap() {
+        let mut files = Vec::new();
+        walk(&c.root, &mut files);
+        for f in files {
+            let rel = f.strip_prefix(&c.root).unwrap().to_string_lossy();
+            let is_trace = Registry::builtin()
+                .classify_file(c.tool, &rel, &f)
+                .is_some_and(|k| matches!(k.target, "message_trace" | "message_trace_events"));
+            if is_trace {
+                omitted.insert(f);
+            }
+        }
+    }
+    let mut all = Vec::new();
+    walk(from, &mut all);
+    for f in all.iter().filter(|f| !omitted.contains(*f)) {
+        let dest = to.join(f.strip_prefix(from).unwrap());
+        std::fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        std::fs::copy(f, dest).unwrap();
+    }
+    omitted.len()
+}
+
+/// An email read with no message trace takes its subject from its own MailItemsAccessed record.
+/// bec-aitm's `s-mia` storyline is a burst of attacker `Bind` records over messages the victim
+/// received; the generated UAL names each message's subject. The tree is copied without its trace
+/// files, ingested, the attacker's address (from the manifest's `s-mia` record) flagged, and the
+/// access report's `mail_read` items must carry the record's subject.
+#[test]
+fn a_read_without_trace_takes_its_subject_from_the_record() {
+    use sparrow_core::case::access::{self, Category};
+    use sparrow_core::case::actor::Actor;
+    use sparrow_core::case::marks::{FlagLevel, ValueKind, flag_value};
+
+    let g = builtin("bec-aitm", &GenerateOptions::new(Collector::Hawk4, 1));
+    let tmp = tempfile::tempdir().unwrap();
+    let omitted = copy_without_message_trace(&g.dir, tmp.path());
+    assert!(
+        omitted > 0,
+        "the tree held no message trace file to leave out"
+    );
+    let mut case = Case::in_memory().unwrap();
+    let report = ingest_path(
+        &mut case,
+        tmp.path(),
+        &ParserRegistry::builtin(),
+        &IngestOptions::default(),
+    )
+    .unwrap();
+    no_error_files(&report);
+    refresh(
+        &mut case,
+        &ProfileOptions {
+            dirs: DataDirs::default(),
+            geoip_dir: None,
+            as_of: Some(g.manifest.collected_at),
+        },
+    )
+    .unwrap();
+    assert_eq!(count(&case, "SELECT count(*) FROM message_trace"), 0);
+
+    // The burst's records, the victim and the attacker's address, all from the manifest.
+    let story = g
+        .manifest
+        .storylines
+        .iter()
+        .find(|s| s.id == "s-mia")
+        .expect("bec-aitm has the s-mia storyline");
+    let victim = story.actor.to_lowercase();
+    let keys: Vec<String> = story
+        .evidence
+        .iter()
+        .flat_map(|e| &e.delivered)
+        .filter(|l| l.table == "ual_events")
+        .filter_map(|l| l.record_key.clone())
+        .collect();
+    assert!(!keys.is_empty(), "s-mia delivered no ual_events record");
+    let mut ips = std::collections::BTreeSet::new();
+    let mut subjects: BTreeMap<String, String> = BTreeMap::new();
+    for key in &keys {
+        let (ip, audit): (String, String) = case
+            .conn()
+            .query_row(
+                "SELECT client_ip, CAST(audit_data AS VARCHAR) FROM ual_events WHERE record_id = CAST(? AS UUID)",
+                [key],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        ips.insert(ip);
+        let v: serde_json::Value = serde_json::from_str(&audit).unwrap();
+        for folder in v["Folders"].as_array().into_iter().flatten() {
+            for it in folder["FolderItems"].as_array().into_iter().flatten() {
+                if let (Some(id), Some(s)) = (
+                    it["InternetMessageId"].as_str(),
+                    it["Subject"].as_str().filter(|s| !s.is_empty()),
+                ) {
+                    subjects.insert(id.to_string(), s.to_string());
+                }
+            }
+        }
+    }
+    assert_eq!(ips.len(), 1, "the burst comes from one address: {ips:?}");
+    let attacker_ip = ips.into_iter().next().unwrap();
+    assert!(!subjects.is_empty(), "the burst's UAL names no subject");
+
+    flag_value(
+        case.conn(),
+        &Actor::analyst("e2e").unwrap(),
+        ValueKind::Ip,
+        &attacker_ip,
+        None,
+        Some(FlagLevel::Malicious),
+    )
+    .unwrap();
+
+    let reads: Vec<_> = access::items(case.conn(), Some(&victim))
+        .unwrap()
+        .into_iter()
+        .filter(|i| i.category == Category::MailRead && i.action == "read")
+        .collect();
+    assert!(reads.len() > 1, "no read items for {victim}");
+    for r in &reads {
+        let id = r
+            .item_id
+            .as_deref()
+            .unwrap_or_else(|| panic!("no item_id: {r:?}"));
+        let item = r
+            .item
+            .as_deref()
+            .unwrap_or_else(|| panic!("no subject: {r:?}"));
+        assert_eq!(
+            Some(item),
+            subjects.get(id).map(String::as_str),
+            "{id}: subject differs from the one its record gives"
+        );
+    }
+    assert_eq!(count(&case, "SELECT count(*) FROM message_trace"), 0);
+}
