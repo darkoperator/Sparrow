@@ -167,12 +167,18 @@ pub(crate) fn mail_limits(
 ) -> Result<MailLimits> {
     let (ctes, mut params) = super::scope::ctes(src);
     // From the records, not the (deduplicated) items: a throttled sighting of a message read earlier is not an item.
+    // Two equi-joins, not one OR join (which plans as a nested loop over every attributed row and every MIA row).
     let sql = format!(
-        "WITH {ctes} SELECT epoch_us(min(a.event_time)) FROM attributed a JOIN mail_items_accessed m \
-         ON (a.source_table = 'ual_events' AND m.record_id = TRY_CAST(a.record_key AS UUID)) \
-         OR (a.source_table = 'mail_items_accessed' AND a.record_key = m.item_key) \
-         WHERE a.account = ? AND coalesce(m.is_throttled, FALSE)"
+        "WITH {ctes} SELECT epoch_us(min(t)) FROM ( \
+           SELECT a.event_time AS t FROM attributed a JOIN mail_items_accessed m \
+             ON a.source_table = 'ual_events' AND m.record_id = TRY_CAST(a.record_key AS UUID) \
+             WHERE a.account = ? AND coalesce(m.is_throttled, FALSE) \
+           UNION ALL \
+           SELECT a.event_time FROM attributed a JOIN mail_items_accessed m \
+             ON a.source_table = 'mail_items_accessed' AND a.record_key = m.item_key \
+             WHERE a.account = ? AND coalesce(m.is_throttled, FALSE))"
     );
+    params.push(duckdb::types::Value::Text(account.to_string()));
     params.push(duckdb::types::Value::Text(account.to_string()));
     let from: Option<i64> =
         conn.query_row(&sql, duckdb::params_from_iter(params.iter()), |r| r.get(0))?;
@@ -205,15 +211,15 @@ pub(crate) fn limited(
     cov: CategoryCoverage,
     covered: bool,
 ) -> (CategoryCoverage, bool) {
-    let reason = match c {
-        Category::MailRead if limits.throttled_from.is_some() => limits.throttled_from.map(|from| {
-            let iso = |t: DateTime<Utc>| t.format("%Y-%m-%dT%H:%M:%SZ").to_string();
-            format!(
-                "MailItemsAccessed was throttled for this account from {}: Microsoft stops logging individual messages for 24 hours, so treat every message in the mailbox as read until {}",
-                iso(from),
-                iso(from + chrono::Duration::hours(24))
-            )
-        }),
+    let throttled = limits.throttled_from.filter(|_| c == Category::MailRead).map(|from| {
+        let iso = |t: DateTime<Utc>| t.format("%Y-%m-%dT%H:%M:%SZ").to_string();
+        format!(
+            "MailItemsAccessed was throttled for this account from {}: Microsoft stops logging individual messages for 24 hours, so treat every message in the mailbox as read until {}",
+            iso(from),
+            iso(from + chrono::Duration::hours(24))
+        )
+    });
+    let reason = throttled.or_else(|| match c {
         Category::MailRead | Category::MailSent if limits.bypass => {
             Some("the mailbox has an audit bypass: its owner's actions are not audited".to_string())
         }
@@ -224,7 +230,7 @@ pub(crate) fn limited(
             Some("the mailbox does not audit Send for its owner".to_string())
         }
         _ => None,
-    };
+    });
     match reason {
         Some(reason) if cov.status == "collected" || cov.status == "partial" => (
             CategoryCoverage {
