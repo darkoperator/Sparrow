@@ -585,3 +585,32 @@ fn non_portal_trace_subjects_are_untouched() {
         "\"RE: a, b\""
     );
 }
+
+#[test]
+fn a_portal_summary_in_a_hawk_user_folder_is_the_portal_trace_and_is_unwrapped() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = capture(dir.path());
+    let portal = format!("{ALICE}/{SUMMARY}");
+    let line = csv_line(&[
+        "2026-09-01T10:20:00.0000000Z",
+        ALICE,
+        "x@fabrikam.example##Delivered",
+        "\"RE: a, b\"",
+        "2048",
+        "<m3@contoso.example>",
+        TRACE,
+        "203.0.113.10",
+        "Originating",
+        "",
+        "Normal",
+    ]);
+    let csv = csv_line(SUMMARY_HEADER) + &line;
+    fixtures::write(&root, &portal, &fixtures::utf16le_no_bom(&csv));
+    let (case, report) = ingest(dir.path());
+    assert!(!report.has_errors(), "{report:#?}");
+    assert_eq!(
+        row(&report, &portal).artifact_id.as_deref(),
+        Some("portal.message_trace")
+    );
+    assert_eq!(text(&case, "SELECT subject FROM message_trace"), "RE: a, b");
+}

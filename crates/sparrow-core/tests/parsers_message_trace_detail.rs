@@ -1312,3 +1312,30 @@ fn a_failed_detail_file_leaves_nothing_and_the_next_one_loads() {
         0
     );
 }
+
+#[test]
+fn a_double_quoted_detail_subject_with_a_comma_is_stored_unwrapped() {
+    let mut events = main_message();
+    for e in events.iter_mut() {
+        for (k, v) in e.iter_mut() {
+            if *k == "message_subject" {
+                *v = "\"RE: a, b\"".to_string();
+            }
+        }
+    }
+    let (case, _) = case_of(&report(&events));
+    assert_eq!(
+        text(
+            &case,
+            "SELECT DISTINCT subject FROM message_trace_events WHERE subject IS NOT NULL"
+        ),
+        "RE: a, b"
+    );
+    assert_eq!(
+        text(
+            &case,
+            "SELECT DISTINCT subject FROM message_trace WHERE subject IS NOT NULL"
+        ),
+        "RE: a, b"
+    );
+}
