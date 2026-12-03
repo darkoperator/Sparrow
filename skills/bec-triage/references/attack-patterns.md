@@ -18,7 +18,8 @@ A phishing proxy relays the real sign-in, steals the session cookie, and replays
 - The user agent may change between the two halves, or be a scripted client. A BAV2ROPC user agent is legacy
   authentication with the password, not a stolen session. A success from a hosting, spray or unknown address is
   still a takeover with the password: treat it as a compromise and look for how the password was obtained. From
-  the tenant's own shared office or ISP addresses it is usually an SMTP AUTH device or service account.
+  the tenant's own shared office or ISP addresses it is usually an SMTP AUTH device or service account; a success
+  from an ordinary ISP address the account never used before is not reported by detection, so look for it.
 - Risk: the sign-in may be rated medium or high, or the user marked at risk or confirmed compromised.
 - Pivot on the session id: the sign-in log's session id and, in the unified audit log, `SessionId`,
   `AppAccessContext.AADSessionId` or (UserLoggedIn) `DeviceProperties` SessionId.

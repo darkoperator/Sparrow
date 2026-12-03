@@ -352,7 +352,7 @@ sparrow query --case case.duckdb --json --limit 100 "SELECT session_id, count(DI
 ```
 
 One session across sign-ins and the audit log (join on `session_id`). The replay can come days after the theft, and
-then has no finding: SPW-ID-004 pairs a session only within 1 hour, SPW-ID-012 counts per UTC day (2+ hosting or 4+
+then may have no finding: SPW-ID-004 pairs a session only within 1 hour, SPW-ID-012 counts per UTC day (2+ hosting or 4+
 ASNs).
 
 ```bash
