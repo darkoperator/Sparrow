@@ -9,12 +9,19 @@ conclude.
 ### Token theft / adversary-in-the-middle (AiTM)
 
 A phishing proxy relays the real sign-in, steals the session cookie, and replays it.
-- The victim signs in (often with MFA satisfied) and, minutes later, the **same session** is used from a
-  different network: another IP, usually another ASN or country, often a hosting or proxy provider.
-- The replayed sign-in claims MFA without a prompt (the claim travels in the stolen token).
-- The user agent may change between the two halves, or be a scripted client.
+- The relay (theft) sign-in comes from the proxy's own network, usually a hosting ASN, not the victim's. Within
+  seconds it shows several browser or OS identities (the device fields), a wrong password (50126), a "keep me
+  signed in" interrupt (50140), MFA interrupts (often 50074 or 50203) and then a success.
+- The **same session** is then used from another network: another IP, usually another ASN or country. The replay
+  can come minutes or days after the theft.
+- The replayed sign-in claims MFA without a prompt: "MFA requirement satisfied by claim in the token".
+- The user agent may change between the two halves, or be a scripted client. A BAV2ROPC user agent is legacy
+  authentication with a password, not a stolen session: a credential matter, not AiTM.
 - Risk: the sign-in may be rated medium or high, or the user marked at risk or confirmed compromised.
-- Evidence that confirms: two sign-ins, one session id, two networks, within an hour; followed by persistence.
+- Pivot on the session id: the sign-in log's session id and, in the unified audit log, `SessionId` or
+  `AppAccessContext.AADSessionId`.
+- Evidence that confirms: the relay sign-in, then one session id used from a second network, however long after;
+  followed by persistence.
 
 ### Password spray, then takeover
 
@@ -72,6 +79,11 @@ Rules that hide the victim's view of the attacker's mail:
 A new authentication method registered right after a risky or hosting sign-in, so the attacker keeps access.
 A new employee registering MFA in their first days is normal.
 
+### Device enrollment
+
+A device registration or enrollment attempt (Microsoft Authentication Broker to Microsoft Intune Enrollment) right
+after a replay is persistence, even when Conditional Access blocked it (53003).
+
 ### Other
 
 - Mailbox permissions granted to another account (FullAccess, SendAs).
@@ -79,6 +91,14 @@ A new employee registering MFA in their first days is normal.
 - Mail sent from an address the user never used (a fraud message to a customer).
 - Bursts of mail item reads (MailItemsAccessed bind) from the attacker's address, or mass downloads, or
   anonymous sharing links created shortly after the takeover.
+
+## Campaign (the account phishes others)
+
+- The lure goes out from the account, often with the subject or reference number of the mail that phished it.
+- A hiding rule (above) moves all incoming mail away; the sent copies are deleted, then purged (HardDelete from
+  Recoverable Items).
+- The attacker answers recipients who question the mail: those recipients are the highest-risk victims.
+- Replies keep arriving after containment: read them for further victims.
 
 ## Timing
 

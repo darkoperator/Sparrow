@@ -1,7 +1,7 @@
 # Sparrow recipes: question to command
 
 Every command takes `--case case.duckdb` and `--json`. One command per call. Replace `<UPN>`, `<IP>`, `<ID>`,
-`<TABLE>`, `<RECORD_KEY>` with real values. All SQL below was run against a synthetic case; column names come from
+`<SESSION>`, `<REF>`, `<TABLE>`, `<RECORD_KEY>` and example times with real values. All SQL below was run against a synthetic case; column names come from
 `sparrow schema` (see [tables.md](tables.md)). Timestamps print as UTC text.
 
 ## Agent bridge (the app has the case open)
@@ -110,6 +110,11 @@ sparrow access --case case.duckdb --account alice@contoso.example --category mai
 Start with `--brief` (tiles and scope, no items), then page the one category you need with `--category`
 (`total` says how many there are; `--offset` for the next page). Each item's `row` is what `mark flag --row` and
 `note add` take. The gaps Microsoft never logs are listed once, as `never_logged`.
+
+Items also carry `item_id` (the Internet message id for mail), `client`, `throttled` (MailItemsAccessed was
+throttled: the mailbox may have been read beyond the listed messages), `attachments`, `object_type` and `device`;
+in the CSV these columns follow `basis`. A read's subject (`item`) comes from message trace, else from its own
+MailItemsAccessed or MessageBind record; when `item` is empty, identify the email by `item_id`.
 
 ## Events, entities, marks
 
@@ -344,6 +349,35 @@ Sessions used from more than one address (AiTM and replay candidates):
 
 ```bash
 sparrow query --case case.duckdb --json --limit 100 "SELECT session_id, count(DISTINCT ip) AS ips, min(event_time) AS first_seen, max(event_time) AS last_seen, list(DISTINCT ip) AS addresses FROM signins WHERE session_id IS NOT NULL GROUP BY session_id HAVING count(DISTINCT ip) > 1 ORDER BY first_seen"
+```
+
+One session across sign-ins and the audit log (`ual_events.session_id` is `SessionId`, else
+`AppAccessContext.AADSessionId`); the replay can come days after the theft:
+
+```bash
+sparrow query --case case.duckdb --json --limit 200 "SELECT 'signin' AS src, event_time, ip, user_agent, CAST(error_code AS VARCHAR) AS what FROM signins WHERE session_id = '<SESSION>' UNION ALL SELECT 'ual', event_time, client_ip, user_agent, operation FROM ual_events WHERE session_id = '<SESSION>' ORDER BY event_time"
+```
+
+The relay sign-in (several browsers or OSes, 50126, 50140, MFA interrupts, then success, within seconds) and the
+replays that claim MFA from the token:
+
+```bash
+sparrow query --case case.duckdb --json "SELECT event_time, ip, asn, error_code, device.browser, device.os, session_id FROM signins WHERE user_upn = '<UPN>' AND event_time BETWEEN '2026-08-21T09:00:00Z' AND '2026-08-21T09:30:00Z' ORDER BY event_time"
+sparrow query --case case.duckdb --json "SELECT event_time, ip, asn, session_id FROM signins WHERE user_upn = '<UPN>' AND CAST(raw AS VARCHAR) ILIKE '%satisfied by claim in the token%' ORDER BY event_time"
+```
+
+The lure: mail the victim received in the 30 minutes before a theft sign-in at 09:15; then who else got that
+subject or reference (forwards, the outbound campaign):
+
+```bash
+sparrow query --case case.duckdb --json "SELECT received, sender, subject, internet_message_id FROM message_trace WHERE recipient = '<UPN>' AND received BETWEEN '2026-08-21T08:45:00Z' AND '2026-08-21T09:15:00Z' ORDER BY received"
+sparrow query --case case.duckdb --json --limit 200 "SELECT received, sender, recipient, subject FROM message_trace WHERE subject ILIKE '%<REF>%' ORDER BY received"
+```
+
+Exposure: recipients of the account's mail since the takeover, internal versus external by every domain in `users`:
+
+```bash
+sparrow query --case case.duckdb --json "SELECT CASE WHEN lower(split_part(recipient, '@', 2)) IN (SELECT DISTINCT lower(split_part(upn, '@', 2)) FROM users) THEN 'internal' ELSE 'external' END AS side, count(DISTINCT lower(recipient)) AS recipients, count(*) AS messages FROM message_trace WHERE sender = '<UPN>' AND received >= '2026-08-21T09:15:00Z' GROUP BY side"
 ```
 
 Spray sources the profile found (address, users targeted, how many were taken over):

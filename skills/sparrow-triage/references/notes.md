@@ -35,6 +35,13 @@ is a time window.
 - A finding's `actor_upn` is the first actor among its hits. Other accounts may be in the evidence: look at the
   `timeline.actor_upn` of each evidence row and at the sessions, not only at the title.
 - IPv6 is lower-case and compressed. `signins.location` and `device` are structs.
+- Guessed names that do not exist: `ual_events.user_id` (it is `user_upn`), `message_trace.sender_address` (it is
+  `sender`, with `recipient`).
+- No ICU: on a timestamp column `CAST(event_time AS DATE)` and `event_time - INTERVAL ...` fail. Cast to `TIMESTAMP`
+  first (`CAST(CAST(event_time AS TIMESTAMP) AS DATE)`), or compare with ISO text (`event_time >= '2026-08-21T09:00:00Z'`).
+- Read JSON fields as text with `json_extract_string(audit_data, '$.Operation')`. `audit_data->'$.Operation' = 'x'`
+  binds the comparison first, and a bare `->` is JSON, so the text is cast to JSON and fails: if you use arrows,
+  write `(audit_data->>'$.Operation') IN (...)`.
 - Some sources do not exist in every capture (no sign-in log, no unified audit log). Check `capabilities` before you
   conclude that something did not happen.
 - Do not paste whole tables into your reasoning. Query counts and the few rows you need.

@@ -8,14 +8,17 @@
 3. **Per account you will name or clear as borderline, build the story.** Entry (how the attacker got in: stolen
    session, spray success, phished password), the attacker's network (IP, ASN, country, user agent), the first
    attacker action time, then the persistence and the mail or file activity that followed. See
-   [attack-patterns.md](attack-patterns.md).
+   [attack-patterns.md](attack-patterns.md). Find the lure in the victim's mail received in the 30 minutes before
+   the theft sign-in; anyone the victim forwarded it to is a target, so check their sign-ins too.
 4. **Confirm or clear, in proportion.** Clear attacker evidence: name the account. Mixed evidence: run the full
    look-alike check ([lookalikes.md](lookalikes.md)): look for the benign explanation's positive evidence on purpose
    (the application's publisher and consent history, the vendor sender, the owner's usual network), then for the
    attacker signals around it. No attacker signal on the account: leave it alone.
 5. **Pivot from confirmed attacker infrastructure.** Every address and ASN of a confirmed takeover: which other
    accounts did it touch? Another account that signed in successfully from the same attacker address is a
-   candidate; one that only failed from it was sprayed, not taken over.
+   candidate; one that only failed from it was sprayed, not taken over. Count the exposure (who got the
+   attacker's mail): internal versus external by all the tenant's accepted domains (the domains of the
+   directory's UPNs), not only the one or two the customer names.
 6. **Report.**
 
 ## Reporting detail
