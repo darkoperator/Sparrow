@@ -49,10 +49,16 @@
 #   (BAV2ROPC / python-requests / go-http-client with 50126 or 50053) is internet-wide legacy-auth
 #   password spray, not a replayed session, and is not reported here (a candidate for a future
 #   spray rule).
+#   A SUCCESSFUL BAV2ROPC sign-in (Exchange's basic-auth-to-OAuth conversion, so a password used
+#   directly through legacy auth: an SMTP AUTH relay or a mail client) is a credential event, not a
+#   stolen browser session, and from the tenant's own office and home ISPs it is routine. It is
+#   reported here only from a hosting ASN (ip_intel.is_hosting) or a tenant spray source
+#   (spray_sources, the definition session_moved uses). Every other list entry is unchanged, and
+#   BAV2ROPC stays in the list for its other readers.
 # A record that matches both is one hit; the context lists the indicators.
 id: SPW-ID-004
 title: Adversary-in-the-middle indicators
-version: 4
+version: 5
 status: stable
 severity: high
 confidence: medium
@@ -203,6 +209,10 @@ sql: |
     WHERE coalesce(s.error_code, 0) = 0
       AND len(list_filter(@list:suspicious_user_agents,
                           a -> a <> '' AND strpos(lower(coalesce(s.user_agent, '')), lower(a)) > 0)) > 0
+      -- A password used directly through legacy auth is a credential event, not a stolen session.
+      AND (strpos(lower(coalesce(s.user_agent, '')), 'bav2ropc') = 0
+           OR EXISTS (SELECT 1 FROM ip_intel i WHERE i.ip = s.ip AND coalesce(i.is_hosting, false))
+           OR EXISTS (SELECT 1 FROM spray_sources p WHERE p.ip = s.ip))
     UNION ALL
     SELECT lower(CAST(u.record_id AS VARCHAR)), 'ual_events', u.event_time, u.user_upn, u.client_ip,
            'suspicious_user_agent'
@@ -210,6 +220,9 @@ sql: |
     WHERE lower(u.operation) IN ('userloggedin', 'mailboxlogin', 'mailitemsaccessed')
       AND len(list_filter(@list:suspicious_user_agents,
                           a -> a <> '' AND strpos(lower(coalesce(u.user_agent, '')), lower(a)) > 0)) > 0
+      AND (strpos(lower(coalesce(u.user_agent, '')), 'bav2ropc') = 0
+           OR EXISTS (SELECT 1 FROM ip_intel i WHERE i.ip = u.client_ip AND coalesce(i.is_hosting, false))
+           OR EXISTS (SELECT 1 FROM spray_sources p WHERE p.ip = u.client_ip))
   ),
   found AS (SELECT * FROM moved UNION ALL SELECT * FROM agents)
   SELECT f.record_key,
@@ -640,6 +653,92 @@ tests:
         ip: 198.51.100.3
         user_agent: axios/1.7.7
     expect_hits: 2
+  - name: a successful BAV2ROPC sign-in from an ordinary ISP is legacy auth, not AiTM
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: 64500
+        country_iso: US
+        is_hosting: false
+        is_microsoft: false
+        is_private: false
+      - table: signins
+        user_upn: svc@contoso.example
+        ip: 198.51.100.20
+        client_app: SMTP
+        user_agent: BAV2ROPC
+        error_code: 0
+    expect_hits: 0
+  - name: bav2ropc_success_from_hosting_still_hits
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: 64500
+        country_iso: US
+        is_hosting: true
+        is_microsoft: false
+        is_private: false
+      - table: signins
+        user_upn: svc@contoso.example
+        ip: 198.51.100.20
+        client_app: SMTP
+        user_agent: BAV2ROPC
+        error_code: 0
+    expect_hits: 1
+  - name: bav2ropc_success_from_a_spray_source_still_hits
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: 64500
+        country_iso: US
+        is_hosting: false
+        is_microsoft: false
+        is_private: false
+      - table: spray_sources
+        tenant_key: test
+        ip: 198.51.100.20
+        users_targeted: 5
+        failures: 50
+        first_failure: "2026-02-20T00:00:00Z"
+        last_failure: "2026-02-28T00:00:00Z"
+      - table: signins
+        user_upn: svc@contoso.example
+        ip: 198.51.100.20
+        client_app: SMTP
+        user_agent: BAV2ROPC
+        error_code: 0
+    expect_hits: 1
+  - name: a successful BAV2ROPC mailbox logon from an ordinary ISP is not AiTM either
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: 64500
+        country_iso: US
+        is_hosting: false
+        is_microsoft: false
+        is_private: false
+      - table: ual_events
+        operation: MailboxLogin
+        user_upn: svc@contoso.example
+        client_ip: 198.51.100.20
+        user_agent: bav2ropc
+    expect_hits: 0
+  - name: scripted_success_from_isp_still_hits
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: 64500
+        country_iso: US
+        is_hosting: false
+        is_microsoft: false
+        is_private: false
+      - table: signins
+        user_upn: svc@contoso.example
+        ip: 198.51.100.20
+        client_app: SMTP
+        user_agent: python-requests/2.31.0
+        error_code: 0
+    expect_hits: 1
   - name: a different ASN from a password-spray source is a stolen session even if it is an ordinary ISP
     records:
       - table: ip_intel

@@ -426,6 +426,9 @@ T1557, T1550.004
    `MailboxLogin` or `MailItemsAccessed`, whose user agent is in
    [`suspicious_user_agents`](#static-lists) (axios, python-requests, curl, Go-http-client, ...).
    A failed scripted sign-in, such as a legacy-auth spray, is not reported.
+   A successful `BAV2ROPC` sign-in (a password used directly through legacy auth, such as an SMTP
+   AUTH relay) is a credential event, not a stolen session: it is reported only from a hosting ASN
+   or a spray source, never from an ordinary ISP.
 
 **Reads** `signins`, `ual_events` · **Finding per** actor.
 

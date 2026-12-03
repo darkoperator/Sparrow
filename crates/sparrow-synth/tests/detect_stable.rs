@@ -54,17 +54,17 @@ fn detection_results_are_stable() {
         (
             "bec-aitm",
             Collector::Hawk4,
-            "1f3e1031f94bcaa191c24d32927c300970cbe4606126d0147f630f23f2d3ab82",
+            "0013aaaf541c018db9fa10e191200c7d88ee30a136db2c3c7b37eba39798ad58",
         ),
         (
             "audit-tamper",
             Collector::Invictus,
-            "aa691d356744aca7d56ba79d64ecdc7b08494875acb414fe3646d4ae0acc4739",
+            "e7bf3b3fd7a23273af98acdc78e1171cbab7c7d8f0e90e9b3c9c8ced3578b7d1",
         ),
         (
             "hawk-investigate",
             Collector::Hawk3,
-            "1cb7bf0ee41daea17a38392df57a67f766619398c3967b7412f6ee31337e6b94",
+            "b0e7773200cc36d01a26ede56877d86727907d1547522d0cf4ab6b6313530e76",
         ),
     ] {
         let got = digest(scenario, c);

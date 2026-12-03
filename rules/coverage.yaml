@@ -604,7 +604,8 @@ rules:
       country test counts it). Or a sign-in with a successful or unknown result (error_code 0 or
       NULL) or UAL UserLoggedIn / MailboxLogin / MailItemsAccessed whose user agent is in
       @list:suspicious_user_agents (axios, python-requests, curl, Go-http-client, node-fetch); a failed
-      scripted sign-in (a legacy-auth password spray) is not reported.
+      scripted sign-in (a legacy-auth password spray) is not reported, and a successful BAV2ROPC one is
+      reported only from a hosting ASN or a spray source (legacy auth is a credential event).
     tables: [signins, ual_events]
     requires: []
     requires_evidence: []
