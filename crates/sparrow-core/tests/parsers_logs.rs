@@ -638,3 +638,108 @@ fn hawk4_numeric_end_date_answer_is_not_the_window_end() {
         .unwrap();
     assert_eq!(end, Some(1789776000), "2026-09-19T00:00:00Z");
 }
+
+/// A Hawk 4 log holding the four window lines Hawk writes: the culture-invariant prompt echo,
+/// the configuration summary (host culture, here en-US) and a cmdlet line.
+const HAWK4_MONTH_FIRST_WINDOW: &str = concat!(
+    "[2026-12-02 23:09:33Z] - [INFO]   - Start date set to: 11/15/2026 00:00:00Z\r\n",
+    "[2026-12-02 23:09:42Z] - [INFO]   - Start Date  : 11/15/2026 12:00:00 AM\r\n",
+    "[2026-12-02 23:09:42Z] - [INFO]   - End Date    : 12/3/2026 12:00:00 AM\r\n",
+    "[2026-12-02 23:09:51Z] - Search-UnifiedAuditLog -RecordType 'Discovery' -StartDate '11/15/2026' -EndDate '12/03/2026' -SessionCommand ReturnLargeSet -resultsize 5000\r\n",
+);
+
+fn collection_window(case: &Case) -> (Option<String>, Option<String>) {
+    case.conn()
+        .query_row(
+            "SELECT CAST(window_start AS VARCHAR), CAST(window_end AS VARCHAR) FROM collections",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap()
+}
+
+fn warns_window_not_parsed(f: &sparrow_core::ingest::FileReport) -> bool {
+    f.warnings
+        .iter()
+        .any(|w| w.starts_with("collection window not parsed"))
+}
+
+#[test]
+fn hawk_log_window_resolves_from_its_own_month_first_dates() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Hawk_Contoso_Ltd_20261202_230930");
+    fixtures::write(&root, "Hawk.log", HAWK4_MONTH_FIRST_WINDOW.as_bytes());
+    let (case, report) = ingest_dir(dir.path());
+    assert!(!report.has_errors(), "{report:#?}");
+    let f = hawk_log_report(&report);
+    assert!(!warns_window_not_parsed(f), "{:?}", f.warnings);
+    assert_eq!(
+        collection_window(&case),
+        (
+            Some("2026-11-15 00:00:00+00".into()),
+            Some("2026-12-03 00:00:00+00".into())
+        )
+    );
+}
+
+#[test]
+fn hawk_log_window_ignores_day_first_csvs_of_the_collection() {
+    // Genuinely mixed orders: the log's own summary is month-first, a Tenant CSV is day-first.
+    // The log's window comes from its own lines, never from the CSV's order.
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Hawk_Contoso_Ltd_20261202_230930");
+    fixtures::write(&root, "Hawk.log", HAWK4_MONTH_FIRST_WINDOW.as_bytes());
+    let evidence = csv_line(&["CreationTime", "Id", "Operation", "Workload", "UserId"])
+        + &csv_line(&[
+            "25/11/2026 08:30:00",
+            "e2e2e2e2-0000-4000-8000-000000000003",
+            "SearchExported",
+            "SecurityComplianceCenter",
+            "admin@contoso.example",
+        ]);
+    fixtures::write(&root, "Tenant/eDiscoveryLogs.csv", evidence.as_bytes());
+    let (case, report) = ingest_dir(dir.path());
+    let f = hawk_log_report(&report);
+    assert!(!warns_window_not_parsed(f), "{:?}", f.warnings);
+    assert!(
+        !f.warnings
+            .iter()
+            .any(|w| w.contains("other files of this collection")),
+        "{:?}",
+        f.warnings
+    );
+    assert_eq!(
+        collection_window(&case),
+        (
+            Some("2026-11-15 00:00:00+00".into()),
+            Some("2026-12-03 00:00:00+00".into())
+        )
+    );
+}
+
+#[test]
+fn hawk_log_all_ambiguous_dates_still_warn() {
+    // Every culture-formatted date has day and month <= 12: the order is not guessed.
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Hawk_Contoso_Ltd_20260410_100000");
+    fixtures::write(
+        &root,
+        "Hawk.log",
+        concat!(
+            "[2026-04-10 10:00:05Z] - [INFO]   - Start Date  : 03/04/2026 00:00:00\r\n",
+            "[2026-04-10 10:00:05Z] - [INFO]   - End Date    : 04/05/2026 00:00:00\r\n",
+            "[2026-04-10 10:00:09Z] - Search-UnifiedAuditLog -StartDate '03/04/2026' -EndDate '04/05/2026'\r\n",
+        )
+        .as_bytes(),
+    );
+    let (case, report) = ingest_dir(dir.path());
+    let f = hawk_log_report(&report);
+    assert!(
+        f.warnings
+            .iter()
+            .any(|w| w.starts_with("collection window not parsed") && w.contains("--culture")),
+        "{:?}",
+        f.warnings
+    );
+    assert_eq!(collection_window(&case), (None, None));
+}

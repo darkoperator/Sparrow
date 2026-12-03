@@ -47,7 +47,13 @@ activity logs load into `azure_activity`.
 The same event from several files or collections is one row: the first copy's values are kept and later copies
 only fill values it lacks (a portal export adds the session id, ASN and MFA detail to a Graph sign-in). Hawk 3
 `Hawk.log` and PSFramework `<date>_logs.csv` load into `collection_log`. When every culture date in a small file
-is ambiguous, the day/month order the rest of its collection shows is used and the file gets a warning. XLSX rows
+is ambiguous, the day/month order the rest of its collection shows is used and the file gets a warning.
+`Hawk.log` also sets the collection window (`collections.window_start`/`window_end`). Hawk 4's `Start date set
+to: …Z` / `Start Date: …Z` prompt echo is culture-invariant (month first) and gives the start; the configuration
+summary's `Start Date  :` and `End Date    :` lines are in the host culture, and a day or month above 12 in either
+one sets the order for both, whatever order the collection's other files show. When both summary dates are
+ambiguous (e.g. `03/04/2026`), no `--culture` is given and no other file of the collection proves an order, the
+end (and a start with no prompt echo) stays unparsed with a `collection window not parsed` warning. XLSX rows
 are verified by sheet row.
 
 Microsoft-Extractor-Suite output loads into the same tables:

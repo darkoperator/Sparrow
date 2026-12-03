@@ -391,14 +391,18 @@ pub fn write_v4(world: &World, opts: &GenerateOptions, tree: &mut Tree<'_>) -> R
     // The licence line of the interactive header.
     let (tier, _) = tenant::licence_tier(world);
     tree.row("Hawk.log", "licenses", keys::licence_tier(tier));
-    // The only culture date Sparrow reads from the log: the summary's first `End Date`.
+    // The only culture dates Sparrow reads from the log: the first configuration summary's
+    // `Start Date` and `End Date` (the prompt's `Start Date: …Z` echo is culture-invariant).
     let mut ev = DateEvidence::default();
     export_csv(
         &c.tenant_host,
-        &[vec![r(
-            "End Date",
-            date(world.window_end(), DtKind::Unspecified),
-        )]],
+        &[vec![
+            r(
+                "Start Date",
+                date(world.window_start(), DtKind::Unspecified),
+            ),
+            r("End Date", date(world.window_end(), DtKind::Unspecified)),
+        ]],
         &mut ev,
     );
     if ev.culture_dates > 0 {

@@ -310,11 +310,14 @@ fn re_meta_license() -> &'static Regex {
 struct HawkMeta {
     version: Option<String>,
     tenant: Option<String>,
-    start_raw: Option<String>,
-    /// The start came from Hawk 4's `Start Date: ${StartDate}Z` / `Start date set to:
-    /// ${StartDate}Z` prompt answer: PowerShell string interpolation is culture-invariant
-    /// (`MM/dd/yyyy HH:mm:ss`), so it is month-first whatever the host culture.
-    start_invariant: bool,
+    /// Hawk 4's `Start Date: ${StartDate}Z` / `Start date set to: ${StartDate}Z` prompt
+    /// answer: PowerShell string interpolation is culture-invariant (`MM/dd/yyyy HH:mm:ss`), so
+    /// it is month-first whatever the host culture.
+    start_invariant: Option<String>,
+    /// The configuration summary's `Start Date  : <date>` (Hawk 3's start line too), in the
+    /// host culture. Read even when the invariant start is known: it is the same date as the
+    /// summary's `End Date`, so a day or month above 12 in it proves the end's order.
+    start_culture: Option<String>,
     end_raw: Option<String>,
     /// The licence tier and the span of the log entry it came from.
     license: Option<(String, Span)>,
@@ -330,13 +333,16 @@ impl HawkMeta {
                 .or_else(|| capture(re_meta_version(), msg))
                 .or_else(|| capture(re_meta_h3_version(), msg));
             m.tenant = m.tenant.or_else(|| capture(re_meta_tenant(), msg));
-            if m.start_raw.is_none() {
-                m.start_raw =
-                    capture(re_meta_start(), msg).or_else(|| capture(re_meta_start_set(), msg));
-                m.start_invariant = m
-                    .start_raw
-                    .as_deref()
-                    .is_some_and(|s| s.ends_with(['Z', 'z']));
+            if let Some(start) = capture(re_meta_start(), msg)
+                .or_else(|| capture(re_meta_start_set(), msg))
+                .filter(|v| !re_days_answer().is_match(v))
+            {
+                let slot = if start.ends_with(['Z', 'z']) {
+                    &mut m.start_invariant
+                } else {
+                    &mut m.start_culture
+                };
+                slot.get_or_insert(start);
             }
             // Hawk 4 echoes a numeric end-date answer as `End Date: <n> days.`
             // (`Initialize-HawkGlobalObject.ps1`); the date it computes from it is logged by the
@@ -351,7 +357,8 @@ impl HawkMeta {
             }
         }
         let strip = |s: String| s.trim_end_matches(['Z', 'z']).trim().to_string();
-        m.start_raw = m.start_raw.map(strip);
+        m.start_invariant = m.start_invariant.map(strip);
+        m.start_culture = m.start_culture.map(strip);
         m.end_raw = m.end_raw.map(strip);
         m
     }
@@ -359,9 +366,8 @@ impl HawkMeta {
     /// Culture-formatted window dates, for day/month order resolution (not the invariant
     /// prompt answer).
     fn window(&self) -> impl Iterator<Item = &str> {
-        self.start_raw
+        self.start_culture
             .as_deref()
-            .filter(|_| !self.start_invariant)
             .into_iter()
             .chain(self.end_raw.as_deref())
     }
@@ -372,13 +378,11 @@ impl HawkMeta {
                 .and_then(|v| parse_timestamp(v, order).ok())
                 .map(|t| t.rfc3339())
         };
-        let window_start = if self.start_invariant {
-            self.start_raw
-                .as_deref()
-                .and_then(|v| parse_timestamp(v, Some(DateOrder::MonthFirst)).ok())
-                .map(|t| t.rfc3339())
-        } else {
-            parse(&self.start_raw)
+        let window_start = match &self.start_invariant {
+            Some(v) => parse_timestamp(v, Some(DateOrder::MonthFirst))
+                .ok()
+                .map(|t| t.rfc3339()),
+            None => parse(&self.start_culture),
         };
         let window_end = parse(&self.end_raw);
         ctx.conn.execute(
