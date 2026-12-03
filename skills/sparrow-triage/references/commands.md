@@ -351,8 +351,9 @@ Sessions used from more than one address (AiTM and replay candidates):
 sparrow query --case case.duckdb --json --limit 100 "SELECT session_id, count(DISTINCT ip) AS ips, min(event_time) AS first_seen, max(event_time) AS last_seen, list(DISTINCT ip) AS addresses FROM signins WHERE session_id IS NOT NULL GROUP BY session_id HAVING count(DISTINCT ip) > 1 ORDER BY first_seen"
 ```
 
-One session across sign-ins and the audit log (`ual_events.session_id` is `SessionId`, else
-`AppAccessContext.AADSessionId`); the replay can come days after the theft:
+One session across sign-ins and the audit log (join on `session_id`). The replay can come days after the theft, and
+then has no finding: SPW-ID-004 pairs a session only within 1 hour, SPW-ID-012 counts per UTC day (2+ hosting or 4+
+ASNs).
 
 ```bash
 sparrow query --case case.duckdb --json --limit 200 "SELECT 'signin' AS src, event_time, ip, user_agent, CAST(error_code AS VARCHAR) AS what FROM signins WHERE session_id = '<SESSION>' UNION ALL SELECT 'ual', event_time, client_ip, user_agent, operation FROM ual_events WHERE session_id = '<SESSION>' ORDER BY event_time"

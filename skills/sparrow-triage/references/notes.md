@@ -39,9 +39,10 @@ is a time window.
   `sender`, with `recipient`).
 - No ICU: on a timestamp column `CAST(event_time AS DATE)` and `event_time - INTERVAL ...` fail. Cast to `TIMESTAMP`
   first (`CAST(CAST(event_time AS TIMESTAMP) AS DATE)`), or compare with ISO text (`event_time >= '2026-08-21T09:00:00Z'`).
-- Read JSON fields as text with `json_extract_string(audit_data, '$.Operation')`. `audit_data->'$.Operation' = 'x'`
-  binds the comparison first, and a bare `->` is JSON, so the text is cast to JSON and fails: if you use arrows,
-  write `(audit_data->>'$.Operation') IN (...)`.
+- `->`/`->>` bind more loosely than `AND`/`OR`: `user_upn = 'x' AND audit_data->>'$.AppId' IN (...)` runs as
+  `((user_upn = 'x' AND audit_data) ->> '$.AppId') IN (...)` and fails with "Failed to cast value to numerical"
+  (with `OR` it can run and filter wrong). Wrap every arrow, `(audit_data->>'$.AppId')`, or use
+  `json_extract_string(audit_data, '$.AppId')`. `->` returns JSON, so compare `->>` text.
 - Some sources do not exist in every capture (no sign-in log, no unified audit log). Check `capabilities` before you
   conclude that something did not happen.
 - Do not paste whole tables into your reasoning. Query counts and the few rows you need.

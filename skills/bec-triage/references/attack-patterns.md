@@ -16,12 +16,15 @@ A phishing proxy relays the real sign-in, steals the session cookie, and replays
   can come minutes or days after the theft.
 - The replayed sign-in claims MFA without a prompt: "MFA requirement satisfied by claim in the token".
 - The user agent may change between the two halves, or be a scripted client. A BAV2ROPC user agent is legacy
-  authentication with a password, not a stolen session: a credential matter, not AiTM.
+  authentication with the password, not a stolen session. A success from a hosting, spray or unknown address is
+  still a takeover with the password: treat it as a compromise and look for how the password was obtained. From
+  the tenant's own shared office or ISP addresses it is usually an SMTP AUTH device or service account.
 - Risk: the sign-in may be rated medium or high, or the user marked at risk or confirmed compromised.
-- Pivot on the session id: the sign-in log's session id and, in the unified audit log, `SessionId` or
-  `AppAccessContext.AADSessionId`.
+- Pivot on the session id: the sign-in log's session id and, in the unified audit log, `SessionId`,
+  `AppAccessContext.AADSessionId` or (UserLoggedIn) `DeviceProperties` SessionId.
 - Evidence that confirms: the relay sign-in, then one session id used from a second network, however long after;
-  followed by persistence.
+  followed by persistence. A detector that pairs the halves only within an hour misses a late replay: query the
+  session yourself.
 
 ### Password spray, then takeover
 
