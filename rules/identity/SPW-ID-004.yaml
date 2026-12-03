@@ -52,9 +52,11 @@
 #   A SUCCESSFUL BAV2ROPC sign-in (Exchange's basic-auth-to-OAuth conversion, so a password used
 #   directly through legacy auth: an SMTP AUTH relay or a mail client) is a credential event, not a
 #   stolen browser session, and from the tenant's own office and home ISPs it is routine. It is
-#   reported here only from a hosting ASN (ip_intel.is_hosting) or a tenant spray source
-#   (spray_sources, the definition session_moved uses). Every other list entry is unchanged, and
-#   BAV2ROPC stays in the list for its other readers.
+#   dropped here only when the address is a KNOWN non-hosting network (an ip_intel row with an ASN
+#   and is_hosting false) that is not a tenant spray source (spray_sources, the definition
+#   session_moved uses). It fails closed: a hosting ASN, a spray source, an address with no ip_intel
+#   row or with an unknown ASN / is_hosting (no GeoIP data) is still a hit. Every other list entry
+#   is unchanged, and BAV2ROPC stays in the list for its other readers.
 # A record that matches both is one hit; the context lists the indicators.
 id: SPW-ID-004
 title: Adversary-in-the-middle indicators
@@ -211,7 +213,7 @@ sql: |
                           a -> a <> '' AND strpos(lower(coalesce(s.user_agent, '')), lower(a)) > 0)) > 0
       -- A password used directly through legacy auth is a credential event, not a stolen session.
       AND (strpos(lower(coalesce(s.user_agent, '')), 'bav2ropc') = 0
-           OR EXISTS (SELECT 1 FROM ip_intel i WHERE i.ip = s.ip AND coalesce(i.is_hosting, false))
+           OR NOT EXISTS (SELECT 1 FROM ip_intel i WHERE i.ip = s.ip AND i.asn IS NOT NULL AND i.is_hosting = false)
            OR EXISTS (SELECT 1 FROM spray_sources p WHERE p.ip = s.ip))
     UNION ALL
     SELECT lower(CAST(u.record_id AS VARCHAR)), 'ual_events', u.event_time, u.user_upn, u.client_ip,
@@ -221,7 +223,7 @@ sql: |
       AND len(list_filter(@list:suspicious_user_agents,
                           a -> a <> '' AND strpos(lower(coalesce(u.user_agent, '')), lower(a)) > 0)) > 0
       AND (strpos(lower(coalesce(u.user_agent, '')), 'bav2ropc') = 0
-           OR EXISTS (SELECT 1 FROM ip_intel i WHERE i.ip = u.client_ip AND coalesce(i.is_hosting, false))
+           OR NOT EXISTS (SELECT 1 FROM ip_intel i WHERE i.ip = u.client_ip AND i.asn IS NOT NULL AND i.is_hosting = false)
            OR EXISTS (SELECT 1 FROM spray_sources p WHERE p.ip = u.client_ip))
   ),
   found AS (SELECT * FROM moved UNION ALL SELECT * FROM agents)
@@ -723,6 +725,73 @@ tests:
         client_ip: 198.51.100.20
         user_agent: bav2ropc
     expect_hits: 0
+  - name: bav2ropc_success_with_no_ip_intel_row_still_hits
+    records:
+      - table: signins
+        user_upn: svc@contoso.example
+        ip: 198.51.100.20
+        client_app: SMTP
+        user_agent: BAV2ROPC
+        error_code: 0
+    expect_hits: 1
+  - name: bav2ropc_success_with_unknown_asn_and_hosting_still_hits
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: null
+        is_hosting: null
+      - table: signins
+        user_upn: svc@contoso.example
+        ip: 198.51.100.20
+        client_app: SMTP
+        user_agent: BAV2ROPC
+        error_code: 0
+    expect_hits: 1
+  - name: a BAV2ROPC mailbox logon from a hosting address still hits
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: 64500
+        country_iso: US
+        is_hosting: true
+        is_microsoft: false
+        is_private: false
+      - table: ual_events
+        operation: MailboxLogin
+        user_upn: svc@contoso.example
+        client_ip: 198.51.100.20
+        user_agent: bav2ropc
+    expect_hits: 1
+  - name: a BAV2ROPC user logon from a spray source still hits
+    records:
+      - table: ip_intel
+        ip: 198.51.100.20
+        asn: 64500
+        country_iso: US
+        is_hosting: false
+        is_microsoft: false
+        is_private: false
+      - table: spray_sources
+        tenant_key: test
+        ip: 198.51.100.20
+        users_targeted: 5
+        failures: 50
+        first_failure: "2026-02-20T00:00:00Z"
+        last_failure: "2026-02-28T00:00:00Z"
+      - table: ual_events
+        operation: UserLoggedIn
+        user_upn: svc@contoso.example
+        client_ip: 198.51.100.20
+        user_agent: bav2ropc
+    expect_hits: 1
+  - name: a BAV2ROPC mailbox logon with no ip_intel row still hits
+    records:
+      - table: ual_events
+        operation: MailboxLogin
+        user_upn: svc@contoso.example
+        client_ip: 198.51.100.20
+        user_agent: bav2ropc
+    expect_hits: 1
   - name: scripted_success_from_isp_still_hits
     records:
       - table: ip_intel

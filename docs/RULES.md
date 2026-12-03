@@ -427,8 +427,9 @@ T1557, T1550.004
    [`suspicious_user_agents`](#static-lists) (axios, python-requests, curl, Go-http-client, ...).
    A failed scripted sign-in, such as a legacy-auth spray, is not reported.
    A successful `BAV2ROPC` sign-in (a password used directly through legacy auth, such as an SMTP
-   AUTH relay) is a credential event, not a stolen session: it is reported only from a hosting ASN
-   or a spray source, never from an ordinary ISP.
+   AUTH relay) is a credential event, not a stolen session. It is dropped only when the address is a
+   known non-hosting network that did not spray; a hosting ASN, a spray source, or an address with no
+   GeoIP data (unknown ASN) is still reported.
 
 **Reads** `signins`, `ual_events` · **Finding per** actor.
 
@@ -1055,7 +1056,7 @@ binary, and can be extended or replaced with `--rules DIR`.
 | --- | --- | --- |
 | `finance_keywords` | SPW-MAIL-003, SPW-MAIL-007, SPW-MAIL-008 | invoice, payment, wire, bank, remittance, iban, swift, ach, payroll, w-2, w2, tax, refund, purchase order, overdue |
 | `hiding_folders` | SPW-MAIL-003 | RSS Feeds, RSS Subscriptions, Conversation History, Archive, Junk Email, Deleted Items |
-| `suspicious_user_agents` | SPW-ID-004 | axios, python-requests, python-urllib, go-http-client, curl, okhttp, BAV2ROPC |
+| `suspicious_user_agents` | SPW-ID-004 | axios, python-requests, python-urllib, go-http-client, curl, okhttp, BAV2ROPC (a successful BAV2ROPC is reported only from hosting, spray-source or unknown addresses) |
 | `risky_scopes` | consent rules | Mail.Read, Mail.ReadWrite, Mail.Send, Files.Read.All, Files.ReadWrite.All, offline_access, MailboxSettings.ReadWrite, full_access_as_user, EWS.AccessAsUser.All |
 | `credential_failure_codes` | spray sources, SPW-ID-005, SPW-ID-006 | 50126, 50053, 50034, 50056, 50064, 50055, 50057 (rejected credentials only; not CA blocks 53003, token-refresh 70043/50173 or MFA prompts) |
 | `hosting_asns` | every hosting-ASN test | 30 cloud / VPS / hosting ASNs (AWS, Google Cloud, Oracle, ...). Excludes Microsoft AS8075 and Cloudflare AS13335 |
