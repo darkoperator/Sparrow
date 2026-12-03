@@ -273,3 +273,16 @@ fn hosting_asns_include_vpn_proxy_networks() {
         assert_eq!(entry.kind, kind, "AS{asn}");
     }
 }
+
+#[test]
+fn hosting_list_has_aurologic_and_ultahost() {
+    let hosting = sparrow_core::data::hosting_asns(&DataDirs::default()).unwrap();
+    for (asn, name) in [(30823, "aurologic GmbH"), (398256, "Ultahost")] {
+        let entry = hosting
+            .iter()
+            .find(|h| h.asn == asn)
+            .unwrap_or_else(|| panic!("AS{asn} missing"));
+        assert_eq!(entry.kind, "vps", "AS{asn}");
+        assert_eq!(entry.name, name, "AS{asn}");
+    }
+}

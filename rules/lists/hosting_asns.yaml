@@ -1,6 +1,6 @@
 # Autonomous systems of hosting, cloud and VPS providers. A sign-in or mailbox access from
 # one of them is unusual for an ordinary user (spec §8.5 "sign-in from hosting ASN").
-# Curated seed, as_of 2026-11-12; extend with --rules DIR (lists/hosting_asns.yaml, entries
+# Curated seed, as_of 2026-12-03; extend with --rules DIR (lists/hosting_asns.yaml, entries
 # replace built-ins by asn). Deliberately absent: Microsoft AS8075 (Microsoft 365 and Azure
 # share it; ip_intel.is_microsoft covers Microsoft 365 service ranges) and Cloudflare AS13335
 # (WARP carries ordinary users).
@@ -36,3 +36,5 @@ asns:
   - {asn: 137409, name: GSL Networks, kind: vpn}
   - {asn: 206092, name: F.N.S. Holdings, kind: vpn}
   - {asn: 213122, name: Krixe Pte. Ltd., kind: vps}
+  - {asn: 30823, name: aurologic GmbH, kind: vps}
+  - {asn: 398256, name: Ultahost, kind: vps}
