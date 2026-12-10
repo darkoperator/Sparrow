@@ -1,6 +1,6 @@
 ---
 name: bec-triage
-description: Playbook for triaging a Microsoft 365 business email compromise (BEC) from collector evidence (sign-in logs, unified audit log, inbox rules, mailbox forwarding, OAuth consents, MFA changes): what account takeover and persistence look like, how to clear the common benign look-alikes, and how to report. Use when asked to investigate a suspected M365 or Entra ID compromise, find compromised accounts, attacker IPs, malicious inbox rules, forwarding or OAuth apps, or to decide whether a finding is an attack or benign. Works on raw Hawk, Microsoft-Extractor-Suite or portal exports, or with any tool.
+description: "Playbook for triaging a Microsoft 365 business email compromise (BEC) from collector evidence (sign-in logs, unified audit log, inbox rules, mailbox forwarding, OAuth consents, MFA changes): what account takeover and persistence look like, how to clear the common benign look-alikes, and how to report. Use when asked to investigate a suspected M365 or Entra ID compromise, find compromised accounts, attacker IPs, malicious inbox rules, forwarding or OAuth apps, or to decide whether a finding is an attack or benign. Works on raw Hawk, Microsoft-Extractor-Suite or portal exports, or with any tool."
 license: MIT
 metadata:
   scope: m365-bec-triage
