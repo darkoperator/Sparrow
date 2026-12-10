@@ -937,10 +937,13 @@ A notebook is a named list of saved queries. Each query is plain DuckDB SQL that
 first line is the query's title in lists, the rest says what it finds and how to use it. A value that differs per case
 is written as a `[name]` placeholder (`actor_upn = lower('[account]')`) and replaced by hand before running.
 
-- **The built-in notebook** ships with Sparrow: twelve triage queries (sign-ins by country and network, IPs shared by
+- **The built-in notebook** ships with Sparrow: thirteen triage queries (sign-ins by country and network, IPs shared by
   accounts, sign-in results per day, hosting-provider sign-ins, first use of each client and device, mail read per
   mailbox, every operation rarest first, forwarding and hiding inbox rules, OAuth grants with mail or offline access,
-  new MFA methods, credentials and roles, values flagged malicious, everything one IP touched). It is not stored in the
+  new MFA methods, credentials and roles, values flagged malicious, everything one IP touched,
+  and the searches recorded on mailboxes, SharePoint and OneDrive, eDiscovery content searches and search cmdlets
+  included, with their query text and what they searched; Outlook searches are logged only for mailboxes that audit
+  SearchQueryInitiated, and Search-Mailbox is never audited). It is not stored in the
   case, so every case shows the current release's queries, and nothing writes to it: saving into it, renaming or
   deleting it, or naming a case notebook `Built-in` is refused ("the built-in notebook cannot be changed"). Each runs
   on a case that lacks the tables it reads (an empty result, not an error).

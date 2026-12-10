@@ -61,4 +61,8 @@ const QUERIES: &[BuiltinQuery] = &[
         id: "builtin:what-an-ip-touched",
         sql: include_str!("builtin/12-what-an-ip-touched.sql"),
     },
+    BuiltinQuery {
+        id: "builtin:searches-run",
+        sql: include_str!("builtin/13-searches-run.sql"),
+    },
 ];

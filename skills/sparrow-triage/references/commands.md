@@ -424,8 +424,9 @@ lines still match the stored record.
 
 ## Notebooks
 
-The built-in notebook holds twelve triage queries (sign-ins by country, IPs shared by accounts, hosting sign-ins,
-forwarding rules, risky OAuth grants, new MFA methods and roles, what one IP touched, ...). `run` refuses a query that
+The built-in notebook holds thirteen triage queries (sign-ins by country, IPs shared by accounts, hosting sign-ins,
+forwarding rules, risky OAuth grants, new MFA methods and roles, what one IP touched, recorded searches on mailboxes, SharePoint
+and OneDrive with their query text, ...). `run` refuses a query that
 still holds a `[placeholder]` (exit 1): read it with `show`, fill the value in and run the SQL with `sparrow query`. A
 query worth keeping for the analyst goes into a case notebook with `add` (an agent decision, never pending review);
 agents cannot rename, reorder or delete.

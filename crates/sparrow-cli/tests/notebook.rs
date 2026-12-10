@@ -26,7 +26,7 @@ fn list_shows_the_builtin_on_a_new_case() {
     let nbs = v["notebooks"].as_array().unwrap();
     assert_eq!(nbs.len(), 1);
     assert_eq!(nbs[0]["builtin"], true);
-    assert_eq!(nbs[0]["queries"].as_array().unwrap().len(), 12);
+    assert_eq!(nbs[0]["queries"].as_array().unwrap().len(), 13);
     let plain = run(&["notebook", "list", "--case", &case]);
     assert_eq!(plain.code, 0, "{}", plain.err);
     assert!(plain.out.contains("Built-in"), "{}", plain.out);
@@ -158,7 +158,7 @@ fn import_round_trips() {
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
         r.out
-            .contains("imported 12 queries as notebook Built-in (copy)"),
+            .contains("imported 13 queries as notebook Built-in (copy)"),
         "{}",
         r.out
     );

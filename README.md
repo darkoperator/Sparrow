@@ -137,7 +137,7 @@ sparrow query "SELECT category, count(*) AS events FROM timeline GROUP BY catego
 
 `query` accepts one `SELECT` or `WITH … SELECT`, caps returned rows (default 1,000), and runs on a locked-down, read-only connection with no external file, network, or environment access. It cannot change case data or settings. An invalid or forbidden query exits 1. It can see all case tables, including `case_meta`; do not treat its output as a tenant-scoped view unless your SQL filters by tenant.
 
-Queries worth keeping go in **notebooks**: named lists of commented, saved queries. Sparrow ships a built-in triage notebook (twelve queries: sign-ins by country and network, IPs shared by accounts, hosting-provider sign-ins, inbox rules, OAuth grants, MFA changes, and more), and each case holds its own:
+Queries worth keeping go in **notebooks**: named lists of commented, saved queries. Sparrow ships a built-in triage notebook (thirteen queries: sign-ins by country and network, IPs shared by accounts, hosting-provider sign-ins, inbox rules, OAuth grants, MFA changes, recorded searches on mailboxes, SharePoint and OneDrive, and more), and each case holds its own:
 
 ```bash
 sparrow notebook list --case case.duckdb

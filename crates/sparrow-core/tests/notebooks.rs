@@ -201,7 +201,7 @@ fn exporting_the_builtin_works_and_importing_it_makes_a_case_copy() {
     let (id, _) = notebooks::import_text(c.conn(), &analyst(), &text).unwrap();
     let (_, name, qs) = notebooks::notebook_queries(c.conn(), &id).unwrap();
     assert_eq!(name, "Built-in (copy)");
-    assert_eq!(qs.len(), 12);
+    assert_eq!(qs.len(), 13);
 }
 
 #[test]
