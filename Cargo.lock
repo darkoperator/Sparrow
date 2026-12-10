@@ -4061,6 +4061,7 @@ dependencies = [
  "ipnet",
  "maxminddb",
  "regex",
+ "regex-automata",
  "ring",
  "rust_xlsxwriter",
  "serde",

@@ -918,3 +918,238 @@ fn records_the_collector_lost_are_not_parse_failures() {
     );
     assert!(!r.reason.contains("failed to parse"), "{r:?}");
 }
+
+fn labelled_run(case: &Case, c: i64, rel_dir: &str, label: &str, files: i32) {
+    case.conn()
+        .execute(
+            "INSERT INTO collector_runs (collection_id, rel_dir, component, run_label, files, empty_files, bytes)
+             VALUES (?, ?, 'EntraID', ?, ?, 0, 0)",
+            params![c, rel_dir, label, files],
+        )
+        .unwrap();
+}
+
+/// A paged Get-GraphEntraAuditLogs run without Merged/ output, one page with one audit row.
+fn audit_run(case: &Case, c: i64) -> i64 {
+    let dir = "EntraID/20260910-100200-AuditLogs";
+    labelled_run(case, c, dir, "AuditLogs", 1);
+    let f = file(
+        case,
+        c,
+        &format!("{dir}/20260910100205-AuditLogs.json"),
+        "inv.entra_audit",
+        "parsed",
+        None,
+    );
+    case.conn()
+        .execute(
+            "INSERT INTO directory_audits (record_key, collection_id, audit_id, event_time)
+             VALUES ('a1', ?, 'a1', TIMESTAMPTZ '2026-09-19 10:00:00+00')",
+            params![c],
+        )
+        .unwrap();
+    f
+}
+
+/// Empty run folders of `components`, all stamped 20260910-110000 (the cmdlets of a batch that failed together).
+fn empty_batch(case: &Case, c: i64, components: &[&str]) {
+    for comp in components {
+        run_folder(case, c, &format!("{comp}/20260910-110000"), comp, 0);
+    }
+}
+
+const BATCH: &[&str] = &["Users", "Admins", "Licenses", "SecureScore"];
+
+#[test]
+fn empty_run_folders_stamped_together_are_a_failed_batch_not_an_empty_tenant() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    empty_batch(&case, c, BATCH);
+    let rows = evaluate(&mut case);
+    let r = row(&rows, "users");
+    assert_eq!(r.status, "partial", "{r:?}");
+    assert!(
+        r.reason.contains(
+            "the collector failed before writing it: its run folder Users/20260910-110000 is one of 4 empty run folders \
+             created in the same second"
+        ),
+        "{r:?}"
+    );
+    assert!(r.remediation.is_some(), "re-collect: {r:?}");
+}
+
+#[test]
+fn fewer_empty_run_folders_in_one_second_still_mean_the_cmdlet_found_nothing() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    empty_batch(&case, c, &BATCH[..3]);
+    let rows = evaluate(&mut case);
+    let r = row(&rows, "users");
+    assert_eq!(r.status, "collected", "{r:?}");
+    assert!(r.reason.contains("returned no records"), "{r:?}");
+}
+
+#[test]
+fn a_successful_run_outweighs_a_failed_batch() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    empty_batch(&case, c, BATCH);
+    // An earlier run that wrote an (empty) export.
+    run_folder(&case, c, "Users/20260910-090000", "Users", 1);
+    let r = row(&evaluate(&mut case), "users").clone();
+    assert_eq!(r.status, "collected", "{r:?}");
+    assert!(r.reason.contains("Users/20260910-090000"), "{r:?}");
+}
+
+#[test]
+fn an_empty_run_outside_the_batch_does_not_outweigh_it() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    empty_batch(&case, c, BATCH);
+    run_folder(&case, c, "Users/20260910-090000", "Users", 0);
+    let r = row(&evaluate(&mut case), "users").clone();
+    assert_eq!(r.status, "partial", "{r:?}");
+    assert!(
+        r.reason.contains(
+            "the collector failed before writing it: its run folder Users/20260910-110000"
+        ),
+        "{r:?}"
+    );
+}
+
+fn not_downloaded(case: &Case, c: i64, rel: &str) {
+    case.conn()
+        .execute(
+            "INSERT INTO not_downloaded (collection_id, rel_path, reported_in) VALUES (?, ?, '___All_Errors.txt')",
+            params![c, rel],
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_missing_hawk_folder_makes_the_evidence_it_holds_partial() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "hawk", "2026-09-20 00:00:00+00", None);
+    not_downloaded(&case, c, "Tenant");
+    not_downloaded(&case, c, "alice@contoso.example");
+    let rows = evaluate(&mut case);
+    let users = row(&rows, "users");
+    assert_eq!(users.status, "partial", "{users:?}");
+    assert!(users.reason.contains("lists Tenant"), "{users:?}");
+    let trace = row(&rows, "message_trace");
+    assert_eq!(trace.status, "partial", "{trace:?}");
+    assert!(
+        trace.reason.contains("lists alice@contoso.example"),
+        "{trace:?}"
+    );
+    assert!(
+        !trace.reason.contains("Tenant"),
+        "Tenant/ holds no message trace: {trace:?}"
+    );
+}
+
+#[test]
+fn a_missing_folder_holds_only_what_its_paths_can_classify_as() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "hawk", "2026-09-20 00:00:00+00", None);
+    not_downloaded(&case, c, "Tenant");
+    let rows = evaluate(&mut case);
+    let trace = row(&rows, "message_trace");
+    assert!(!trace.reason.contains("not downloaded"), "{trace:?}");
+}
+
+#[test]
+fn a_paged_run_without_merged_output_alone_is_complete() {
+    // Microsoft-Extractor-Suite run by hand without -MergeOutput writes no Merged/ (the SNUS_TEST sample).
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    audit_run(&case, c);
+    let r = row(&evaluate(&mut case), "directory_audits").clone();
+    assert_eq!(r.status, "collected", "{r:?}");
+}
+
+#[test]
+fn a_paged_run_without_merged_output_before_a_failed_batch_did_not_finish() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    audit_run(&case, c);
+    empty_batch(&case, c, BATCH);
+    let r = row(&evaluate(&mut case), "directory_audits").clone();
+    assert_eq!(r.status, "partial", "{r:?}");
+    assert!(
+        r.reason.contains(
+            "the collector did not finish run folder EntraID/20260910-100200-AuditLogs: it has no Merged/ output and \
+             cmdlets started at 20260910-110000 later in this collection failed together"
+        ),
+        "{r:?}"
+    );
+}
+
+#[test]
+fn a_paged_run_with_a_cut_off_page_did_not_finish() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    let f = audit_run(&case, c);
+    set_records_error(&case, f, 1);
+    let r = row(&evaluate(&mut case), "directory_audits").clone();
+    assert_eq!(r.status, "partial", "{r:?}");
+    assert!(
+        r.reason
+            .contains("it has no Merged/ output and its file EntraID/20260910-100200-AuditLogs/20260910100205-AuditLogs.json failed to parse"),
+        "{r:?}"
+    );
+}
+
+#[test]
+fn a_merged_run_is_finished_even_before_a_failed_batch() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    audit_run(&case, c);
+    file(
+        &case,
+        c,
+        "EntraID/20260910-100200-AuditLogs/Merged/AuditLogs-Combined.json",
+        "inv.entra_audit.merged",
+        "skipped_superseded",
+        None,
+    );
+    empty_batch(&case, c, BATCH);
+    let r = row(&evaluate(&mut case), "directory_audits").clone();
+    assert_eq!(r.status, "collected", "{r:?}");
+}
+
+#[test]
+fn the_full_ual_still_shows_a_run_despite_a_failed_batch() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "invictus", "2026-09-20 00:00:00+00", None);
+    let mut batch = BATCH.to_vec();
+    batch.push("MailItemsAccessed");
+    empty_batch(&case, c, &batch);
+    file(
+        &case,
+        c,
+        "UnifiedAuditLog/a.csv",
+        "inv.ual.window",
+        "parsed",
+        None,
+    );
+    let r = row(&evaluate(&mut case), "mail_items_accessed").clone();
+    assert_eq!(r.status, "collected", "{r:?}");
+    assert!(r.reason.contains("full unified audit log"), "{r:?}");
+    // Without the full UAL the batch decides.
+    let users = row(&evaluate(&mut case), "users").clone();
+    assert_eq!(users.status, "partial", "{users:?}");
+}
+
+#[test]
+fn a_missing_portal_folder_could_hold_any_portal_export() {
+    let mut case = Case::in_memory().unwrap();
+    let c = collection(&case, "portal_export", "2026-09-20 00:00:00+00", None);
+    not_downloaded(&case, c, "Exports");
+    let rows = evaluate(&mut case);
+    let signins = row(&rows, "signins");
+    assert_eq!(signins.status, "partial", "{signins:?}");
+    assert!(signins.reason.contains("lists Exports"), "{signins:?}");
+    // No portal export holds users.
+    assert!(!row(&rows, "users").reason.contains("not downloaded"));
+}

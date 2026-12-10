@@ -80,6 +80,7 @@ fn report_of(f: FileReport) -> IngestReport {
             tool: sparrow_core::discovery::Tool::Hawk,
             root: "r".into(),
             files: vec![f],
+            not_downloaded: Vec::new(),
         }],
     }
 }

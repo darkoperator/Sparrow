@@ -25,6 +25,7 @@ ipnet = "2.12"
 maxminddb = "0.32"
 predicates = "3"
 regex = "1"
+regex-automata = "0.4"
 rust_xlsxwriter = "0.99"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

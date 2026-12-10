@@ -82,6 +82,7 @@ fn fresh_case_has_provenance_tables() {
             "message_trace_events",
             "mfa_registration",
             "mobile_devices",
+            "not_downloaded",
             "notebook_queries",
             "notebooks",
             "oauth_grants",

@@ -835,12 +835,30 @@ impl FileRow {
     }
 }
 
+/// A `not_downloaded` path still missing from the case (see `load_tenant_facts`).
+#[derive(Debug, Clone)]
+struct NotDownloadedRow {
+    tool: String,
+    rel_path: String,
+}
+
 #[derive(Debug, Clone)]
 struct RunRow {
     collection_id: i64,
     component: Option<String>,
     label: Option<String>,
     rel_dir: String,
+    /// Files directly in the folder (`collector_runs.files`).
+    files: i64,
+}
+
+impl RunRow {
+    /// The run folder this folder is or lies in (`<Component>/<yyyyMMdd-HHmmss>[-Label]`) and its stamp.
+    fn run_root(&self) -> Option<(String, String)> {
+        let parts: Vec<&str> = self.rel_dir.split('/').collect();
+        let i = parts.iter().position(|p| re_run_folder().is_match(p))?;
+        Some((parts[..=i].join("/"), parts[i][..15].to_string()))
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -870,6 +888,8 @@ struct TenantFacts {
     mailboxes: Vec<MailboxRow>,
     files: Vec<FileRow>,
     runs: Vec<RunRow>,
+    /// Paths a SharePoint/OneDrive download error report lists as not downloaded, still missing.
+    not_downloaded: Vec<NotDownloadedRow>,
     hawk_log: Vec<String>,
     /// The tenant's known users (lower-case UPNs from the `users` table).
     users: BTreeSet<String>,
@@ -1375,7 +1395,7 @@ fn load_tenant_facts(
     // Microsoft-Extractor-Suite run folders.
     {
         let mut stmt = conn.prepare(
-            "SELECT c.tenant_key, r.component, r.run_label, r.rel_dir, r.collection_id
+            "SELECT c.tenant_key, r.component, r.run_label, r.rel_dir, r.collection_id, r.files
              FROM collector_runs r JOIN collections c ON c.collection_id = r.collection_id
              WHERE c.tenant_key IS NOT NULL ORDER BY r.rel_dir",
         )?;
@@ -1387,6 +1407,7 @@ fn load_tenant_facts(
                     label: r.get(2)?,
                     rel_dir: r.get(3)?,
                     collection_id: r.get(4)?,
+                    files: r.get(5)?,
                 },
             ))
         })?;
@@ -1394,6 +1415,44 @@ fn load_tenant_facts(
             let (key, run) = row?;
             if let Some(tf) = map.get_mut(&key) {
                 tf.runs.push(run);
+            }
+        }
+    }
+
+    // Paths a download error report lists as not downloaded. A listed file is back once a file of the same
+    // collection has its path; a listed folder once files of the collection are under it and nothing listed below
+    // it is still missing (a folder whose download failed part-way lists the files it left behind too).
+    {
+        let mut stmt = conn.prepare(
+            "WITH missing AS (
+                 SELECT n.collection_id, n.rel_path FROM not_downloaded n
+                 WHERE NOT EXISTS (SELECT 1 FROM source_files f
+                                   WHERE f.collection_id = n.collection_id AND f.rel_path = n.rel_path))
+             SELECT c.tenant_key, CAST(c.tool AS VARCHAR), m.rel_path
+             FROM missing m JOIN collections c ON c.collection_id = m.collection_id
+             WHERE c.tenant_key IS NOT NULL
+               AND (m.rel_path = ''
+                    OR NOT EXISTS (SELECT 1 FROM source_files f
+                                   WHERE f.collection_id = m.collection_id
+                                     AND starts_with(f.rel_path, m.rel_path || '/'))
+                    OR EXISTS (SELECT 1 FROM missing b
+                               WHERE b.collection_id = m.collection_id
+                                 AND starts_with(b.rel_path, m.rel_path || '/')))
+             ORDER BY m.collection_id, m.rel_path",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                NotDownloadedRow {
+                    tool: r.get(1)?,
+                    rel_path: r.get(2)?,
+                },
+            ))
+        })?;
+        for row in rows {
+            let (key, nd) = row?;
+            if let Some(tf) = map.get_mut(&key) {
+                tf.not_downloaded.push(nd);
             }
         }
     }
@@ -1559,12 +1618,350 @@ fn run_belongs_elsewhere(def: &EvidenceDef, tf: &TenantFacts, run: &RunRow) -> b
     })
 }
 
-/// Why the collector is known to have run, if it did.
+/// Folders Microsoft-Extractor-Suite nests a component in (`Audit logs/EntraID/<run>-AuditLogs`), with the
+/// (component, run label prefix) they hold.
+const INVICTUS_CONTAINERS: &[(&str, &str, &str)] = &[
+    ("Audit logs", "EntraID", "AuditLogs"),
+    ("Sign-In logs", "EntraID", "SignInLogs"),
+];
+
+fn re_run_folder() -> &'static Regex {
+    static R: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    R.get_or_init(|| Regex::new(r"^\d{8}-\d{6}(?:-(.+))?$").expect("valid regex"))
+}
+
+/// True when the Microsoft-Extractor-Suite folder (or file) at `rel` can hold a run of `runs`: the collection
+/// root, a component folder (or a container of one), or a run folder of the right label, or anything below them.
+fn invictus_folder_holds(runs: &[(&str, Option<&str>)], rel: &str) -> bool {
+    let parts: Vec<&str> = rel.split('/').filter(|p| !p.is_empty()).collect();
+    if parts.is_empty() {
+        return !runs.is_empty();
+    }
+    let stamp = parts.iter().position(|p| re_run_folder().is_match(p));
+    let run_label: Option<Option<&str>> = stamp.map(|i| {
+        re_run_folder()
+            .captures(parts[i])
+            .and_then(|c| c.get(1))
+            .map(|m| m.as_str())
+    });
+    let above = &parts[..stamp.unwrap_or(parts.len())];
+    let is_component = |p: &str| {
+        crate::discovery::collections::INVICTUS_COMPONENTS
+            .iter()
+            .any(|c| c.eq_ignore_ascii_case(p))
+            && !INVICTUS_CONTAINERS
+                .iter()
+                .any(|(name, ..)| name.eq_ignore_ascii_case(p))
+    };
+    let label_ok = |want: Option<&str>, got: Option<&str>| match want {
+        None => got.is_none(),
+        Some(prefix) => got.is_some_and(|g| g.starts_with(prefix)),
+    };
+    let Some(ci) = above.iter().rposition(|p| is_component(p)) else {
+        // No component: a container (Audit logs, Sign-In logs) holds its component's runs.
+        return stamp.is_none()
+            && above.iter().any(|p| {
+                INVICTUS_CONTAINERS.iter().any(|(name, comp, label)| {
+                    name.eq_ignore_ascii_case(p)
+                        && runs
+                            .iter()
+                            .any(|(c, l)| c.eq_ignore_ascii_case(comp) && label_ok(*l, Some(label)))
+                })
+            });
+    };
+    let container_label = ci
+        .checked_sub(1)
+        .and_then(|i| {
+            INVICTUS_CONTAINERS.iter().find(|(name, comp, _)| {
+                name.eq_ignore_ascii_case(above[i]) && comp.eq_ignore_ascii_case(above[ci])
+            })
+        })
+        .map(|(_, _, label)| *label);
+    runs.iter().any(|(c, l)| {
+        c.eq_ignore_ascii_case(above[ci])
+            && match (run_label, container_label) {
+                (Some(got), _) => label_ok(*l, got),
+                (None, Some(label)) => label_ok(*l, Some(label)),
+                (None, None) => true,
+            }
+    })
+}
+
+/// The tenant's not-downloaded paths that hold evidence `def`: a file classified as one of its artifacts, or a
+/// Microsoft-Extractor-Suite folder that can hold one of its runs.
+fn not_downloaded_for<'a>(def: &EvidenceDef, tf: &'a TenantFacts) -> Vec<&'a NotDownloadedRow> {
+    use crate::discovery::{Registry, Tool};
+    tf.not_downloaded
+        .iter()
+        .filter(|n| {
+            let tool = match n.tool.as_str() {
+                "hawk" => Tool::Hawk,
+                "invictus" => Tool::Invictus,
+                _ => Tool::PortalExport,
+            };
+            if !n.rel_path.is_empty() {
+                if let Some(c) = Registry::builtin().classify(tool, &n.rel_path) {
+                    return any_artifact_matches(def.artifacts, c.artifact_id);
+                }
+            }
+            match tool {
+                Tool::Invictus => invictus_folder_holds(def.invictus_runs, &n.rel_path),
+                Tool::Hawk => folder_can_hold(tool, def, &n.rel_path),
+                // Portal exports are recognised by their contents, not their paths: a missing one could be any
+                // of them.
+                Tool::PortalExport => def.artifacts.iter().any(|a| a.starts_with("portal.")),
+            }
+        })
+        .collect()
+}
+
+/// The lazy DFA [`folder_can_hold`] feeds a folder prefix to: `pattern` case-insensitive, anchored by the start
+/// state, open at the end. Every registry pattern builds (tested), so none is dropped in practice.
+fn path_prefix_dfa(
+    pattern: &str,
+) -> Result<regex_automata::hybrid::dfa::DFA, Box<regex_automata::hybrid::BuildError>> {
+    regex_automata::hybrid::dfa::DFA::new(&format!("(?i)(?:{pattern})")).map_err(Box::new)
+}
+
+/// True when a file below the folder `rel` (the collection root when empty) could be classified as one of
+/// `def`'s artifacts by one of `tool`'s path patterns: the pattern's lazy DFA, fed `rel/`, is not dead.
+fn folder_can_hold(tool: crate::discovery::Tool, def: &EvidenceDef, rel: &str) -> bool {
+    use regex_automata::hybrid::dfa::DFA;
+    use regex_automata::{Anchored, Input};
+    static DFAS: std::sync::OnceLock<Vec<(&'static crate::discovery::registry::ArtifactDef, DFA)>> =
+        std::sync::OnceLock::new();
+    let dfas = DFAS.get_or_init(|| {
+        crate::discovery::Registry::builtin()
+            .defs()
+            .filter_map(|d| path_prefix_dfa(d.pattern).ok().map(|dfa| (d, dfa)))
+            .collect()
+    });
+    let prefix = if rel.is_empty() {
+        String::new()
+    } else {
+        format!("{}/", crate::discovery::registry::normalize_rel_path(rel))
+    };
+    dfas.iter()
+        .filter(|(d, _)| d.tool == tool && any_artifact_matches(def.artifacts, d.id))
+        .any(|(_, dfa)| {
+            let mut cache = dfa.create_cache();
+            let Ok(mut sid) =
+                dfa.start_state_forward(&mut cache, &Input::new("").anchored(Anchored::Yes))
+            else {
+                return true;
+            };
+            for &b in prefix.as_bytes() {
+                match dfa.next_state(&mut cache, sid, b) {
+                    Ok(next) => sid = next,
+                    Err(_) => return true,
+                }
+                if sid.is_dead() {
+                    return false;
+                }
+            }
+            true
+        })
+}
+
+/// The paths, the first three named. A path listed inside another listed one (the files a folder left behind)
+/// is counted under that folder instead of named.
+fn named_paths(items: &[&NotDownloadedRow]) -> String {
+    use crate::case::text::display_safe_line;
+    let inside = |outer: &str, inner: &str| {
+        outer != inner && (outer.is_empty() || inner.starts_with(&format!("{outer}/")))
+    };
+    let tops: Vec<&NotDownloadedRow> = items
+        .iter()
+        .copied()
+        .filter(|n| !items.iter().any(|o| inside(&o.rel_path, &n.rel_path)))
+        .collect();
+    let mut names: Vec<String> = tops
+        .iter()
+        .take(3)
+        .map(|n| {
+            let name = if n.rel_path.is_empty() {
+                "the whole collection folder".to_string()
+            } else {
+                display_safe_line(&n.rel_path)
+            };
+            match items
+                .iter()
+                .filter(|o| inside(&n.rel_path, &o.rel_path))
+                .count()
+            {
+                0 => name,
+                k => format!("{name} ({k} listed inside it)"),
+            }
+        })
+        .collect();
+    if tops.len() > 3 {
+        names.push(format!("and {} more", tops.len() - 3));
+    }
+    names.join(", ")
+}
+
+/// Run folders of a cmdlet that `def` comes from.
+fn run_matches(def: &EvidenceDef, tf: &TenantFacts, r: &RunRow) -> bool {
+    def.invictus_runs.iter().any(|(component, label)| {
+        r.component.as_deref() == Some(*component)
+            && match label {
+                Some(prefix) => r.label.as_deref().is_some_and(|l| l.starts_with(prefix)),
+                None => r.label.is_none(),
+            }
+    }) && !run_belongs_elsewhere(def, tf, r)
+}
+
+/// Fewest components whose empty run folders, all stamped in one second, show a failed batch.
+const FAILED_BATCH_MIN: usize = 4;
+
+/// Batches of cmdlets that failed together: (collection, stamp) where run folders of at least
+/// [`FAILED_BATCH_MIN`] components were all created in the same second and none of them holds a file. A cmdlet
+/// creates its run folder before it queries (Init-OutputDir), and one that finds nothing still takes its queries'
+/// time and usually writes an export; so many empty folders stamped together are cmdlets that failed at once (a
+/// lost connection or an expired token), not evidence that the tenant has none.
+fn failed_batches(tf: &TenantFacts) -> BTreeSet<(i64, String)> {
+    // (collection, stamp) -> run root -> (component, files under it)
+    type Roots = HashMap<String, (Option<String>, i64)>;
+    let mut roots: HashMap<(i64, String), Roots> = HashMap::new();
+    for r in &tf.runs {
+        let Some((root, stamp)) = r.run_root() else {
+            continue;
+        };
+        let e = roots
+            .entry((r.collection_id, stamp))
+            .or_default()
+            .entry(root)
+            .or_insert((r.component.clone(), 0));
+        e.1 += r.files;
+    }
+    roots
+        .into_iter()
+        .filter(|(_, runs)| {
+            let components: BTreeSet<&str> =
+                runs.values().filter_map(|(c, _)| c.as_deref()).collect();
+            runs.values().all(|(_, files)| *files == 0) && components.len() >= FAILED_BATCH_MIN
+        })
+        .map(|(k, _)| k)
+        .collect()
+}
+
+fn in_failed_batch(batches: &BTreeSet<(i64, String)>, r: &RunRow) -> bool {
+    r.run_root()
+        .is_some_and(|(_, stamp)| batches.contains(&(r.collection_id, stamp)))
+}
+
+/// True when the run folder holds a file (an export, even an empty one).
+fn run_has_output(tf: &TenantFacts, r: &RunRow) -> bool {
+    let prefix = format!("{}/", r.rel_dir);
+    r.files > 0
+        || tf
+            .files
+            .iter()
+            .any(|f| f.collection_id == r.collection_id && f.rel_path.starts_with(&prefix))
+}
+
+/// The reason `def` is partial because the collector failed before writing it: a run folder of it in a failed
+/// batch, and no file of it showing a run and no other run of it with output (an empty run folder outside the
+/// batch does not show the cmdlet succeeded).
+fn failed_batch_reason(
+    def: &EvidenceDef,
+    tf: &TenantFacts,
+    ev_files: &[&FileRow],
+) -> Option<String> {
+    let batches = failed_batches(tf);
+    let runs: Vec<&RunRow> = tf.runs.iter().filter(|r| run_matches(def, tf, r)).collect();
+    let failed = runs.iter().find(|r| in_failed_batch(&batches, r))?;
+    if ev_files.iter().any(|f| f.shows_run())
+        || runs
+            .iter()
+            .any(|r| !in_failed_batch(&batches, r) && run_has_output(tf, r))
+    {
+        return None;
+    }
+    let (_, stamp) = failed.run_root()?;
+    let n = tf
+        .runs
+        .iter()
+        .filter(|r| r.collection_id == failed.collection_id)
+        .filter_map(|r| {
+            r.run_root()
+                .filter(|(_, s)| *s == stamp)
+                .map(|(root, _)| root)
+        })
+        .collect::<BTreeSet<_>>()
+        .len();
+    Some(format!(
+        "the collector failed before writing it: its run folder {} is one of {n} empty run folders created in \
+         the same second, so those cmdlets failed together (a lost connection or an expired token); an empty run \
+         folder is not evidence that there are none",
+        failed.rel_dir
+    ))
+}
+
+/// Reasons a run of `def` that wrote records did not finish: it has no Merged/ output (Start-EvidenceCollection
+/// runs the paged cmdlets with -MergeOutput, which merges once the last page is written) and either one of its
+/// files failed to parse (a page cut off mid-record) or cmdlets of a later batch of the collection failed together.
+/// A run without Merged/ alone proves nothing: the cmdlet run by hand without -MergeOutput writes none.
+fn unfinished_run_reasons(def: &EvidenceDef, tf: &TenantFacts) -> Vec<String> {
+    // Only evidence a cmdlet merges (paged output with a Merged/ copy) can show an unfinished run this way.
+    let merges = crate::discovery::Registry::builtin()
+        .defs()
+        .any(|d| d.id.ends_with(".merged") && any_artifact_matches(def.artifacts, d.id));
+    if !merges {
+        return Vec::new();
+    }
+    let batches = failed_batches(tf);
+    let mut roots: BTreeSet<(i64, String, String)> = BTreeSet::new();
+    for r in tf.runs.iter().filter(|r| run_matches(def, tf, r)) {
+        if let Some((root, stamp)) = r.run_root() {
+            roots.insert((r.collection_id, root, stamp));
+        }
+    }
+    let mut out = Vec::new();
+    for (collection_id, root, stamp) in roots {
+        let prefix = format!("{root}/");
+        let files: Vec<&FileRow> = tf
+            .files
+            .iter()
+            .filter(|f| f.collection_id == collection_id && f.rel_path.starts_with(&prefix))
+            .collect();
+        let merged = files.iter().any(|f| f.rel_path.contains("/Merged/"));
+        let pages: Vec<&&FileRow> = files
+            .iter()
+            .filter(|f| any_artifact_matches(def.artifacts, &f.artifact))
+            .collect();
+        if merged || pages.is_empty() {
+            continue;
+        }
+        let cut = pages.iter().find(|f| f.failed());
+        let later = batches
+            .iter()
+            .filter(|(c, s)| *c == collection_id && *s > stamp)
+            .map(|(_, s)| s)
+            .min();
+        let why = match (cut, later) {
+            (Some(f), _) => format!("its file {} failed to parse", f.rel_path),
+            (None, Some(s)) => {
+                format!("cmdlets started at {s} later in this collection failed together")
+            }
+            (None, None) => continue,
+        };
+        out.push(format!(
+            "the collector did not finish run folder {root}: it has no Merged/ output and {why}; the run writes \
+             newest records first, so older records are likely missing"
+        ));
+    }
+    out
+}
+
+/// Why the collector is known to have run, if it did. `run_folders`: whether an empty Microsoft-Extractor-Suite
+/// run folder counts (not when the cmdlet's run is in a failed batch; a Hawk.log line or the full UAL still do).
 fn collector_ran(
     def: &EvidenceDef,
     tf: &TenantFacts,
     ev_files: &[&FileRow],
     hawk_re: Option<&Regex>,
+    run_folders: bool,
 ) -> Option<String> {
     if let Some(f) = ev_files.iter().find(|f| f.shows_run()) {
         return Some(format!(
@@ -1572,15 +1969,13 @@ fn collector_ran(
             f.rel_path
         ));
     }
-    if let Some(run) = tf.runs.iter().find(|r| {
-        def.invictus_runs.iter().any(|(component, label)| {
-            r.component.as_deref() == Some(*component)
-                && match label {
-                    Some(prefix) => r.label.as_deref().is_some_and(|l| l.starts_with(prefix)),
-                    None => r.label.is_none(),
-                }
-        }) && !run_belongs_elsewhere(def, tf, r)
-    }) {
+    let batches = failed_batches(tf);
+    if let Some(run) = tf
+        .runs
+        .iter()
+        .filter(|_| run_folders)
+        .find(|r| run_matches(def, tf, r) && !in_failed_batch(&batches, r))
+    {
         return Some(format!(
             "the collector ran and returned no records (Microsoft-Extractor-Suite run folder {})",
             run.rel_dir
@@ -1680,6 +2075,20 @@ fn evaluate(
         || format!("{unparsed} files collected but not parsed by this Sparrow version");
     let failed_reason =
         || format!("{failed} files failed to parse (see the ingest report / parse_errors)");
+    let not_downloaded = not_downloaded_for(def, tf);
+    let failed_batch = failed_batch_reason(def, tf, &ev_files);
+    let not_downloaded_reason = || {
+        format!(
+            "{} {} not downloaded: the SharePoint/OneDrive download error report (___All_Errors.txt) lists {}",
+            not_downloaded.len(),
+            if not_downloaded.len() == 1 {
+                "file or folder"
+            } else {
+                "files or folders"
+            },
+            named_paths(&not_downloaded)
+        )
+    };
     let lost_reason = || {
         format!(
             "{lost} files lost records in the collector's own output (failure placeholders or a collector defect; \
@@ -1703,6 +2112,12 @@ fn evaluate(
         }
         if lost > 0 {
             reasons.push(lost_reason());
+        }
+        if !not_downloaded.is_empty() {
+            reasons.push(not_downloaded_reason());
+        }
+        if def.kind == Kind::Event {
+            reasons.extend(unfinished_run_reasons(def, tf));
         }
         let handled: Vec<&&FileRow> = ev_files
             .iter()
@@ -1782,7 +2197,7 @@ fn evaluate(
                 "none of the {known} mailboxes audits {action} (DefaultAuditSet customized or audit bypass)"
             ),
         )
-    } else if unparsed > 0 || failed > 0 || lost > 0 {
+    } else if unparsed > 0 || failed > 0 || lost > 0 || !not_downloaded.is_empty() {
         let mut reasons = Vec::new();
         if unparsed > 0 {
             reasons.push(unparsed_reason());
@@ -1793,9 +2208,14 @@ fn evaluate(
         if lost > 0 {
             reasons.push(lost_reason());
         }
+        if !not_downloaded.is_empty() {
+            reasons.push(not_downloaded_reason());
+        }
         ("partial", reasons.join("; "))
-    } else if let Some(how) = collector_ran(def, tf, &ev_files, hawk_re) {
+    } else if let Some(how) = collector_ran(def, tf, &ev_files, hawk_re, failed_batch.is_none()) {
         ("collected", how)
+    } else if let Some(why) = failed_batch {
+        ("partial", why)
     } else if let (Kind::Event, Some(r), Some(end)) =
         (def.kind, retention, tf.window_end_ms.and_then(from_ms))
     {
@@ -1842,6 +2262,19 @@ fn evaluate(
     let remediation = match status {
         "collected" | "not_licensed" | "not_enabled" => None,
         _ => remediation(def, tf, retention, as_of),
+    };
+    // The collector wrote it: downloading it again is the first remedy.
+    let remediation = if not_downloaded.is_empty() {
+        remediation
+    } else {
+        let again = format!(
+            "SharePoint/OneDrive: download again {}",
+            named_paths(&not_downloaded)
+        );
+        Some(match remediation {
+            Some(r) => format!("{again} | {r}"),
+            None => again,
+        })
     };
     AvailabilityRow {
         tenant_key: tenant_key.to_string(),
@@ -1976,4 +2409,16 @@ pub fn capabilities_report(case: &Case, as_of: DateTime<Utc>) -> Result<Capabili
         stale_collections,
         tenants: out,
     })
+}
+
+#[cfg(test)]
+mod prefix_dfa_tests {
+    #[test]
+    fn every_registry_pattern_builds_a_prefix_dfa() {
+        for d in crate::discovery::Registry::builtin().defs() {
+            if let Err(e) = super::path_prefix_dfa(d.pattern) {
+                panic!("{}: {e}", d.id);
+            }
+        }
+    }
 }

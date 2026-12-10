@@ -1279,6 +1279,8 @@ struct DiscoverCollection {
     tenant_hint: Option<String>,
     started_hint: Option<String>,
     files: Vec<DiscoverFile>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    not_downloaded: Vec<sparrow_core::discovery::NotDownloaded>,
 }
 
 #[derive(Serialize)]
@@ -1321,6 +1323,7 @@ fn cmd_discover(path: &Path, json: bool) -> Result<ExitCode> {
             tenant_hint: dc.tenant_hint,
             started_hint: dc.started_hint,
             files,
+            not_downloaded: dc.not_downloaded,
         });
     }
     if json {
@@ -1334,6 +1337,7 @@ fn cmd_discover(path: &Path, json: bool) -> Result<ExitCode> {
                     None => outln!("  {:<40} {}", f.artifact_id.unwrap_or("-"), f.rel_path),
                 }
             }
+            print_not_downloaded(&c.not_downloaded);
         }
     }
     Ok(ExitCode::SUCCESS)
@@ -1429,6 +1433,7 @@ fn cmd_ingest(
                     }
                 );
             }
+            print_not_downloaded(&c.not_downloaded);
         }
         print_profile_summary(&profile);
         print_detect_summary(detect.as_ref());
@@ -1442,6 +1447,27 @@ fn cmd_ingest(
         IngestOutcome::CollectorLossOnly => ExitCode::from(6),
         IngestOutcome::Problems => ExitCode::from(2),
     })
+}
+
+/// The plain-output lines for what a SharePoint/OneDrive download error report lists as not downloaded under a
+/// collection. Paths come from the evidence: never shown raw.
+fn print_not_downloaded(items: &[sparrow_core::discovery::NotDownloaded]) {
+    use sparrow_core::case::text::display_safe_line as safe;
+    if items.is_empty() {
+        return;
+    }
+    outln!(
+        "  {} not downloaded (SharePoint/OneDrive download error report): download them again",
+        items.len()
+    );
+    for n in items {
+        let rel = if n.rel_path.is_empty() {
+            "(the whole collection folder)".to_string()
+        } else {
+            safe(&n.rel_path)
+        };
+        outln!("  {:<18} {:>7}      {}", "not_downloaded", "-", rel);
+    }
 }
 
 /// The plain-output note for a file's rejected records: "N records rejected (M lost by the collector)", or
@@ -1667,15 +1693,19 @@ fn cmd_capabilities(case_path: &Path, json: bool) -> Result<ExitCode> {
         }
         outln!("  evidence:");
         for e in &t.evidence {
+            // Reasons and remediations name collection paths, which are untrusted text.
             outln!(
                 "    {:<22} {:<24} {:>9}  {}",
                 e.evidence,
                 e.status,
                 e.rows,
-                e.reason
+                sparrow_core::case::text::display_safe_line(&e.reason)
             );
             if let Some(r) = &e.remediation {
-                outln!("      -> {r}");
+                outln!(
+                    "      -> {}",
+                    sparrow_core::case::text::display_safe_line(r)
+                );
             }
         }
     }

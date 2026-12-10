@@ -1,5 +1,6 @@
 //! Locate Hawk and Microsoft-Extractor-Suite collection roots under a path.
 
+use crate::discovery::download_errors::{self, NotDownloaded};
 use crate::discovery::registry::Registry;
 use crate::{Error, Result};
 use regex::Regex;
@@ -36,6 +37,11 @@ pub struct DiscoveredCollection {
     pub started_hint: Option<String>,
     /// List only the files directly in `root` (portal export folders).
     pub shallow: bool,
+    /// Files and folders under `root` that a SharePoint/OneDrive download error report (`___All_Errors.txt` and
+    /// its `__<folder>` mirror of `_Error.txt` stubs) lists as not downloaded. The report is looked for in the
+    /// discovered path, its ancestors and the folders searched below it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub not_downloaded: Vec<NotDownloaded>,
 }
 
 /// Top-level component folders written by Microsoft-Extractor-Suite (`Init-OutputDir`).
@@ -91,12 +97,46 @@ pub fn discover_collections(path: &Path) -> Result<Vec<DiscoveredCollection>> {
     // The top-level path itself must be readable; unreadable folders below it are skipped.
     std::fs::read_dir(path).map_err(|e| Error::io(path, e))?;
     let mut found = Vec::new();
-    visit(path, 0, &mut found);
+    let mut report_dirs = Vec::new();
+    visit(path, 0, &mut found, &mut report_dirs);
     found.sort_by(|a, b| a.root.cmp(&b.root));
+    // A report above the discovered path (the path is a folder of the download) counts too.
+    if let Ok(canon) = std::fs::canonicalize(path) {
+        report_dirs.extend(
+            canon
+                .ancestors()
+                .skip(1)
+                .filter(|d| download_errors::has_report(d))
+                .map(Path::to_path_buf),
+        );
+    }
+    for dir in &report_dirs {
+        let listed = download_errors::listed_in(dir);
+        for c in &mut found {
+            c.not_downloaded
+                .extend(download_errors::for_root(dir, &listed, &c.root));
+        }
+    }
+    for c in &mut found {
+        c.not_downloaded.sort();
+        c.not_downloaded.dedup_by(|a, b| a.rel_path == b.rel_path);
+    }
     Ok(found)
 }
 
-fn visit(dir: &Path, depth: usize, found: &mut Vec<DiscoveredCollection>) {
+fn visit(
+    dir: &Path,
+    depth: usize,
+    found: &mut Vec<DiscoveredCollection>,
+    report_dirs: &mut Vec<PathBuf>,
+) {
+    // The `__<folder>` mirror of a download error report holds only stubs: never a collection.
+    if download_errors::is_error_mirror(dir) {
+        return;
+    }
+    if download_errors::has_report(dir) {
+        report_dirs.push(dir.to_path_buf());
+    }
     if let Some(c) = as_hawk_root(dir) {
         found.push(c);
         return;
@@ -108,6 +148,7 @@ fn visit(dir: &Path, depth: usize, found: &mut Vec<DiscoveredCollection>) {
             tenant_hint: None,
             started_hint: crate::discovery::runs::earliest_run_stamp(dir),
             shallow: false,
+            not_downloaded: Vec::new(),
         });
         return;
     }
@@ -118,13 +159,14 @@ fn visit(dir: &Path, depth: usize, found: &mut Vec<DiscoveredCollection>) {
             tenant_hint: None,
             started_hint: None,
             shallow: true,
+            not_downloaded: Vec::new(),
         });
     }
     if depth >= MAX_DEPTH {
         return;
     }
     for sub in subdirs(dir) {
-        visit(&sub, depth + 1, found);
+        visit(&sub, depth + 1, found, report_dirs);
     }
 }
 
@@ -143,6 +185,7 @@ fn as_hawk_root(dir: &Path) -> Option<DiscoveredCollection> {
         tenant_hint: caps.as_ref().map(|c| c[1].to_string()),
         started_hint: caps.as_ref().map(|c| c[2].to_string()),
         shallow: false,
+        not_downloaded: Vec::new(),
     })
 }
 

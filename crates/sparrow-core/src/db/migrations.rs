@@ -185,6 +185,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "legacy_items_paired",
         sql: include_str!("../../migrations/0035_legacy_items_paired.sql"),
     },
+    Migration {
+        version: 36,
+        name: "not_downloaded",
+        sql: include_str!("../../migrations/0036_not_downloaded.sql"),
+    },
 ];
 
 /// The migration that adds the Phase 7 analyst tables and the audit trail.

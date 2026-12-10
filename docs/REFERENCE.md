@@ -70,12 +70,39 @@ Microsoft-Extractor-Suite output loads into the same tables:
   `mail_items_accessed` rows (no `record_id`, with their own time, user and IP).
 
 Repeated runs of a cmdlet merge by entity, and the latest run's values win. `collector_runs` lists every run
-folder with its file count, so a run that returned nothing is visible. Empty exports (0 bytes or a bare BOM) get a
+folder with its file count, so a run that returned nothing is visible. A cmdlet creates its run folder before it
+queries, so a failed cmdlet also leaves an empty folder. When the run folders of at least four components were
+created in the same second and all are empty, availability treats them as cmdlets that failed together (a lost
+connection or an expired token): their evidence is `partial` ("the collector failed before writing it"), not
+"returned no records", unless another run of the cmdlet wrote a file (an empty run folder outside the batch does
+not count), or the full unified audit log or a Hawk.log line shows the step ran. A paged run (sign-ins, Entra audit logs,
+UAL) with no `Merged/` output is reported as unfinished (`partial`, older records likely missing) only when one of
+its files failed to parse (a page cut off mid-record) or a failed batch follows it in the collection. A run
+without `Merged/` alone is not flagged, because the cmdlet run without `-MergeOutput` writes none. Empty exports (0 bytes or a bare BOM) get a
 warning. Exported e-mail headers load into `email_artifacts` (keyed by Message-ID) and the messages Hawk flagged
 into `inbox_rules` with `source = 'hawk'` (Microsoft-Extractor-Suite rules use `source = 'graph'` or `'exo'`).
 Hawk artifacts with no parser (`hawk.xml`, mailbox-statistics text, raw message headers, forwarding-recipient
 reports, the unique-user IP file) are reported `not_supported`; every Microsoft-Extractor-Suite and portal
 artifact listed above now has one.
+
+### Collections downloaded from SharePoint or OneDrive
+
+When a browser download of a SharePoint or OneDrive folder leaves files behind, the download holds
+`___All_Errors.txt` (a numbered list of the files and folders it did not download) and a `__<folder>` mirror with
+one `<name>_Error.txt` stub per missing path. A `__<folder>` counts as a mirror only when it sits beside the report
+or beside `<folder>` and holds nothing but stubs and folders that are not empty. Discovery never treats the mirror as a collection. It reads the report
+and the mirror stubs it finds in the given path, in that path's parent folders and in the folders searched below it.
+It then attaches each listed path to the collection it belongs to. `discover` and `ingest` print those paths as
+`not_downloaded`, the ingest report carries them in each collection's `not_downloaded`, and the `not_downloaded`
+table keeps them; each ingest of the collection replaces its rows. Availability reports the evidence they hold as
+`partial` (instead of not collected, beyond retention, or "ran and returned no records"): a listed file by its
+artifact type, a listed folder for every evidence a file under it could be classified as (for Hawk, by the
+registry's path patterns; portal exports are recognised by content, so a missing portal path counts for every
+evidence a portal export can hold). Its remediation starts
+with `SharePoint/OneDrive: download again <paths>`. A listed file stops counting once a file with its path is in
+the collection. A listed folder stops counting once the collection holds files under it and nothing listed below it
+is still missing. So downloading the missing paths again into the same folder and running `ingest` again clears
+them. The exit code does not change.
 
 ### Adding a follow-up pull for one user
 

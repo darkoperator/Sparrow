@@ -82,6 +82,29 @@ fn record_collector_runs(case: &mut Case, collection_id: i64, root: &Path) -> Re
     Ok(())
 }
 
+/// Replace this collection's `not_downloaded` rows with what its download error report lists now.
+fn record_not_downloaded(
+    case: &mut Case,
+    collection_id: i64,
+    dc: &DiscoveredCollection,
+) -> Result<()> {
+    let tx = case.conn_mut().transaction()?;
+    tx.execute(
+        "DELETE FROM not_downloaded WHERE collection_id = ?",
+        params![collection_id],
+    )?;
+    {
+        let mut stmt = tx.prepare(
+            "INSERT INTO not_downloaded (collection_id, rel_path, reported_in) VALUES (?, ?, ?)",
+        )?;
+        for n in &dc.not_downloaded {
+            stmt.execute(params![collection_id, n.rel_path, n.reported_in])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 /// What an ingest is about to do, for a caller that shows progress ([`IngestOptions::progress`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "stage", rename_all = "snake_case")]
@@ -327,6 +350,10 @@ pub struct CollectionReport {
     pub tool: Tool,
     pub root: String,
     pub files: Vec<FileReport>,
+    /// What a SharePoint/OneDrive download error report lists as not downloaded under this root
+    /// ([`DiscoveredCollection::not_downloaded`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub not_downloaded: Vec<crate::discovery::NotDownloaded>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -670,9 +697,15 @@ fn ingest_collections_in_order(
             (n + 1, count),
             (&mut stopped, &mut bytes),
         ) {
-            Ok(report) => done[i] = Some(report),
+            Ok(mut report) => {
+                report.not_downloaded = collections[i].not_downloaded.clone();
+                done[i] = Some(report);
+            }
             Err(halt) => {
                 done[i] = halt.report;
+                if let Some(r) = &mut done[i] {
+                    r.not_downloaded = collections[i].not_downloaded.clone();
+                }
                 error = Some(halt.error);
                 break;
             }
@@ -873,6 +906,7 @@ fn ingest_collection(
         let _t = timing::span("collection: collector_runs");
         record_collector_runs(case, collection_id, &dc.root)?;
     }
+    record_not_downloaded(case, collection_id, dc)?;
     let plan = plan?;
     let listing = &plan.listing;
     let keyed: Vec<(&CollectionFile, bool, bool, Option<&'static str>, i16)> = plan
@@ -951,6 +985,7 @@ fn ingest_collection(
                             tool: dc.tool,
                             root,
                             files,
+                            not_downloaded: Vec::new(),
                         }),
                         error,
                     }));
@@ -1046,6 +1081,7 @@ fn ingest_collection(
                             tool: dc.tool,
                             root,
                             files,
+                            not_downloaded: Vec::new(),
                         }),
                         error,
                     }));
@@ -1084,6 +1120,7 @@ fn ingest_collection(
         tool: dc.tool,
         root,
         files,
+        not_downloaded: Vec::new(),
     })
 }
 
@@ -1104,6 +1141,7 @@ fn stopped_at_cancel(
         tool,
         root,
         files,
+        not_downloaded: Vec::new(),
     })
 }
 
