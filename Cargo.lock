@@ -4004,7 +4004,7 @@ dependencies = [
 
 [[package]]
 name = "sparrow-app"
-version = "0.0.1-Beta-02"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4028,7 +4028,7 @@ dependencies = [
 
 [[package]]
 name = "sparrow-cli"
-version = "0.0.1-Beta-02"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -4049,7 +4049,7 @@ dependencies = [
 
 [[package]]
 name = "sparrow-core"
-version = "0.0.1-Beta-02"
+version = "0.1.0"
 dependencies = [
  "calamine",
  "chrono",
@@ -4080,7 +4080,7 @@ dependencies = [
 
 [[package]]
 name = "sparrow-synth"
-version = "0.0.1-Beta-02"
+version = "0.1.0"
 dependencies = [
  "chrono",
  "duckdb",
