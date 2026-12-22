@@ -2699,6 +2699,7 @@ mod tests {
         assert_eq!(app_shell_quote("$(x)"), "'$(x)'");
     }
 
+    #[cfg(unix)]
     #[test]
     fn shell_quote_round_trips_through_a_posix_shell() {
         for s in [
