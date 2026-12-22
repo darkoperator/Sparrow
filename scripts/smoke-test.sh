@@ -38,15 +38,15 @@ cli_tgz=("$dist"/sparrow-cli-"$version"-*.tar.gz)
 if [ -e "${cli_zip[0]}" ]; then
   if command -v unzip >/dev/null; then unzip -q "${cli_zip[0]}" -d "$work/cli"
   else powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "${cli_zip[0]}")' -DestinationPath '$(cygpath -w "$work/cli")'"
-  fi
+  fi || die "cannot extract $(basename "${cli_zip[0]}")"
 elif [ -e "${cli_tgz[0]}" ]; then
-  tar -xzf "${cli_tgz[0]}" -C "$work/cli"
+  tar -xzf "${cli_tgz[0]}" -C "$work/cli" || die "cannot extract $(basename "${cli_tgz[0]}")"
 else
   die "no sparrow-cli-$version-* archive in $dist"
 fi
 cli="$work/cli/sparrow$exe"
 [ -x "$cli" ] || die "the CLI archive has no sparrow$exe"
-got="$(version_of "$cli")"
+got="$(version_of "$cli")" || die "the packaged CLI cannot run"
 [ "$got" = "$version" ] || die "the packaged CLI says $got, expected $version"
 checks+=("CLI $version")
 "$cli" synth --scenario bec-aitm --collector hawk4 --out "$work/tree" >/dev/null || die "synth failed"
@@ -58,12 +58,12 @@ if [ -n "$exe" ]; then
   setup="$dist/Sparrow_${version}_x64-setup.exe"
   [ -e "$setup" ] || die "no $(basename "$setup") in $dist"
   if command -v 7z >/dev/null; then
-    listing="$(7z l "$setup" | tr -d '\r')"
+    listing="$(7z l "$setup" | tr -d '\r')" || die "7z cannot read $(basename "$setup")"
     for f in sparrow-app.exe sparrow.exe sparrow-path.ps1; do
       printf '%s\n' "$listing" | awk '{print $NF}' | grep -qx "$f" || die "the installer does not hold $f"
     done
-    7z e -y -o"$(cygpath -w "$work/setup")" "$setup" sparrow.exe >/dev/null
-    got="$(version_of "$work/setup/sparrow.exe")"
+    7z e -y -o"$(cygpath -w "$work/setup")" "$setup" sparrow.exe >/dev/null || die "7z cannot extract sparrow.exe from $(basename "$setup")"
+    got="$(version_of "$work/setup/sparrow.exe")" || die "the installer's CLI cannot run"
     [ "$got" = "$version" ] || die "the installer's CLI says $got, expected $version"
     checks+=("installer contents")
   else
@@ -76,7 +76,7 @@ elif [ "$(uname -s)" = "Darwin" ]; then
   payload="$work/pkg/sparrow.pkg/Payload"
   [ -d "$payload/Applications/Sparrow.app" ] || die "the package does not hold Applications/Sparrow.app"
   [ -x "$work/pkg/sparrow.pkg/Scripts/postinstall" ] || die "the package has no postinstall"
-  got="$(version_of "$payload/usr/local/bin/sparrow")"
+  got="$(version_of "$payload/usr/local/bin/sparrow")" || die "the package's CLI cannot run"
   [ "$got" = "$version" ] || die "the package's CLI says $got, expected $version"
   checks+=("installer contents")
   "$payload/Applications/Sparrow.app/Contents/MacOS/sparrow-app" >/dev/null 2>&1 &

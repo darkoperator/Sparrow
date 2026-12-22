@@ -31,14 +31,20 @@ function Set-Entries([string[]]$entries) {
   New-ItemProperty -Path 'HKCU:\Environment' -Name $Name -PropertyType ExpandString `
     -Value ($entries -join ';') -Force | Out-Null
   if ($Name -eq 'Path') {
-    Add-Type -Namespace SparrowInstaller -Name Native -MemberDefinition @'
+    # The value is saved by now. Telling running programs is a courtesy that Add-Type cannot do under a locked-down
+    # PowerShell (Constrained Language Mode, AppLocker); new terminals read the new PATH either way.
+    try {
+      Add-Type -Namespace SparrowInstaller -Name Native -MemberDefinition @'
 [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
 public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam,
   uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
 '@
-    $result = [UIntPtr]::Zero
-    # HWND_BROADCAST, WM_SETTINGCHANGE, SMTO_ABORTIFHUNG, 5 s
-    [void][SparrowInstaller.Native]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+      $result = [UIntPtr]::Zero
+      # HWND_BROADCAST, WM_SETTINGCHANGE, SMTO_ABORTIFHUNG, 5 s
+      [void][SparrowInstaller.Native]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+    } catch {
+      Write-Output "sparrow-path: PATH saved; open a new terminal to use it"
+    }
   }
 }
 

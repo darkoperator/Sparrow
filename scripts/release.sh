@@ -9,7 +9,7 @@
 #           on Windows the installer target/release/bundle/nsis/Sparrow_<version>_<arch>-setup.exe, which also holds the
 #           CLI (so --app builds the CLI first there), puts it on the user PATH and runs `sparrow skills install`
 #           (crates/sparrow-app/installer/windows, added through a release-only Tauri config this script writes)
-# * --package  builds both, then puts what a GitHub release uploads in target/release/dist, with its checksums: the app
+# * --package builds both, then puts what a GitHub release uploads in target/release/dist, with its checksums: the app
 #           and the CLI together, because they refuse to talk across versions (on macOS the installer package from
 #           scripts/macos-pkg.sh, signed when its APPLE_* variables are set). It refuses a working tree with changes
 #           to the build inputs (crates/, app/, Cargo.*): a release is the commit, not whatever else sits in the folder.
