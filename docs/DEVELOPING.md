@@ -101,7 +101,7 @@ Run `Sparrow_<version>_x64-setup.exe`. If Windows shows "Windows protected your 
 
 ### macOS (Apple silicon)
 
-Right-click `Sparrow-<version>-macos-arm64.pkg` and choose **Open** (or open it, then choose **Open Anyway** in System Settings > Privacy & Security). It installs `Sparrow.app` in Applications, `sparrow` in `/usr/local/bin`, and the agent skills for your user. To remove Sparrow: `sudo rm -rf /Applications/Sparrow.app /usr/local/bin/sparrow`. To check a download, run `shasum -a 256 -c SHA256SUMS-macos-arm64.txt` in the download folder.
+Right-click `Sparrow-<version>-macos-arm64.pkg` and choose **Open** (or open it, then choose **Open Anyway** in System Settings > Privacy & Security). It installs `Sparrow.app` in Applications, `sparrow` in `/usr/local/bin`, and the agent skills for your user. To remove Sparrow: `sudo rm -rf /Applications/Sparrow.app /usr/local/bin/sparrow && sudo pkgutil --forget dev.sparrow.review.pkg`. To check a download, run `shasum -a 256 -c SHA256SUMS-macos-arm64.txt` in the download folder.
 
 ### CLI only
 
