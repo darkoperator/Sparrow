@@ -10,7 +10,8 @@
 #           CLI (so --app builds the CLI first there), puts it on the user PATH and runs `sparrow skills install`
 #           (crates/sparrow-app/installer/windows, added through a release-only Tauri config this script writes)
 # * --package  builds both, then puts what a GitHub release uploads in target/release/dist, with its checksums: the app
-#           and the CLI together, because they refuse to talk across versions. It refuses a working tree with changes
+#           and the CLI together, because they refuse to talk across versions (on macOS the installer package from
+#           scripts/macos-pkg.sh, signed when its APPLE_* variables are set). It refuses a working tree with changes
 #           to the build inputs (crates/, app/, Cargo.*): a release is the commit, not whatever else sits in the folder.
 #           Build from a git worktree at the release commit; RELEASE_ALLOW_DIRTY=1 overrides.
 # Windows runs this from Git Bash, and its binaries end in .exe. The first Windows bundle downloads the NSIS tools.
@@ -27,7 +28,7 @@ while [ $# -gt 0 ]; do
     --cli) cli=1; shift ;;
     --app) app=1; shift ;;
     --package) package=1; cli=1; app=1; shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "release: unknown argument $1 (try --help)" >&2; exit 2 ;;
   esac
 done
@@ -123,7 +124,7 @@ if [ $package -eq 1 ]; then
     cp "$bundle/nsis/Sparrow_${version}_${arch}-setup.exe" "$dist/"
     powershell.exe -NoProfile -Command "Compress-Archive -Path '$(cygpath -w "$stage")\*' -DestinationPath '$(cygpath -w "$dist")\sparrow-cli-$version-windows-$arch.zip'"
   elif [ "$os" = "Darwin" ]; then
-    ditto -c -k --keepParent "$bundle/macos/Sparrow.app" "$dist/Sparrow-$version-macos-$arch.zip"
+    "$root/scripts/macos-pkg.sh" "$bundle/macos/Sparrow.app" "$target/release/sparrow" "$version"       "$dist/Sparrow-$version-macos-$arch.pkg"
     tar -czf "$dist/sparrow-cli-$version-macos-$arch.tar.gz" -C "$stage" .
   else
     tar -czf "$dist/sparrow-cli-$version-linux-$arch.tar.gz" -C "$stage" .

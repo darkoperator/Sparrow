@@ -5,11 +5,12 @@
 #
 # Checks: the checksums; the CLI archive's sparrow reports <version> and ingests a synthetic case; on Windows, the
 # installer holds the app, the CLI (reporting <version>) and the PATH helper (needs 7z on PATH, else skipped with a
-# note); on macOS, the app starts and stays up for 6 s. Never touches PATH, skills or installed apps. Called by
+# note); on macOS, the package holds the app, the CLI (reporting <version>) and the postinstall, and the app starts and
+# stays up for 6 s. Never touches PATH, skills or installed apps. Called by
 # scripts/cut-release.sh package; on Windows, run it by hand after scripts/release.sh --package.
 set -euo pipefail
 
-[ $# -eq 2 ] || { sed -n '2,9p' "$0"; exit 2; }
+[ $# -eq 2 ] || { sed -n '2,10p' "$0"; exit 2; }
 dist="$1"
 version="$2"
 die() { echo "smoke-test: $*" >&2; exit 1; }
@@ -69,10 +70,16 @@ if [ -n "$exe" ]; then
     echo "smoke-test: 7z not found, installer contents not checked"
   fi
 elif [ "$(uname -s)" = "Darwin" ]; then
-  app_zip=("$dist"/Sparrow-"$version"-macos-*.zip)
-  [ -e "${app_zip[0]}" ] || die "no Sparrow-$version-macos-*.zip in $dist"
-  (cd "$work" && ditto -x -k "${app_zip[0]}" .)
-  "$work/Sparrow.app/Contents/MacOS/sparrow-app" >/dev/null 2>&1 &
+  pkg="$dist/Sparrow-$version-macos-arm64.pkg"
+  [ -e "$pkg" ] || die "no $(basename "$pkg") in $dist"
+  pkgutil --expand-full "$pkg" "$work/pkg" >/dev/null || die "pkgutil cannot expand $(basename "$pkg")"
+  payload="$work/pkg/sparrow.pkg/Payload"
+  [ -d "$payload/Applications/Sparrow.app" ] || die "the package does not hold Applications/Sparrow.app"
+  [ -x "$work/pkg/sparrow.pkg/Scripts/postinstall" ] || die "the package has no postinstall"
+  got="$(version_of "$payload/usr/local/bin/sparrow")"
+  [ "$got" = "$version" ] || die "the package's CLI says $got, expected $version"
+  checks+=("installer contents")
+  "$payload/Applications/Sparrow.app/Contents/MacOS/sparrow-app" >/dev/null 2>&1 &
   app=$!
   sleep 6
   kill -0 "$app" 2>/dev/null || die "the packaged app exited within 6 s"

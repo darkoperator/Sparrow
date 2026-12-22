@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- productbuild's product definition for scripts/macos-pkg.sh; @VERSION@ is filled in there. -->
+<installer-gui-script minSpecVersion="2">
+  <title>Sparrow @VERSION@</title>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <license file="LICENSE" mime-type="text/plain"/>
+  <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
+  <domains enable_localSystem="true"/>
+  <choices-outline>
+    <line choice="default">
+      <line choice="dev.sparrow.review.pkg"/>
+    </line>
+  </choices-outline>
+  <choice id="default"/>
+  <choice id="dev.sparrow.review.pkg" visible="false">
+    <pkg-ref id="dev.sparrow.review.pkg"/>
+  </choice>
+  <pkg-ref id="dev.sparrow.review.pkg" version="@VERSION@" onConclusion="none">sparrow.pkg</pkg-ref>
+</installer-gui-script>
