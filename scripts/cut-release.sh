@@ -8,8 +8,8 @@
 #                                              TODO in "What's new"
 #   scripts/cut-release.sh package <version>   refuses while the notes hold the TODO; commits "release: v<version>"
 #                                              if not yet committed, runs scripts/release.sh --package in the worktree
-#                                              (sharing this checkout's target folder), smoke-tests the uploads, and
-#                                              prints the publish commands
+#                                              (sharing this checkout's target folder), smoke-tests the uploads
+#                                              (scripts/smoke-test.sh), and prints the publish commands
 #
 # Publishing (merge into main, tag, push, gh release create) is printed, not run: it cannot be taken back.
 set -euo pipefail
@@ -64,25 +64,7 @@ package)
   fi
   CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$main_root/target}" scripts/release.sh --package
   dist="${CARGO_TARGET_DIR:-$main_root/target}/release/dist"
-  # Smoke test: checksums, the CLI's version, a synthetic ingest, and the app staying up.
-  smoke="$(mktemp -d)"
-  trap 'rm -rf "$smoke"' EXIT
-  (cd "$dist" && shasum -a 256 -c SHA256SUMS-*.txt)
-  cli_tgz="$(ls "$dist"/sparrow-cli-"$version"-*.tar.gz)"
-  tar -xzf "$cli_tgz" -C "$smoke"
-  got="$("$smoke/sparrow" --version | awk '{print $2}')"
-  [ "$got" = "$version" ] || { echo "cut-release: packaged CLI says $got, expected $version" >&2; exit 1; }
-  "$smoke/sparrow" synth --scenario bec-aitm --collector hawk4 --out "$smoke/tree" >/dev/null
-  "$smoke/sparrow" ingest "$smoke/tree" --case "$smoke/case.duckdb" >/dev/null
-  if [ "$(uname -s)" = "Darwin" ]; then
-    (cd "$smoke" && ditto -x -k "$dist/Sparrow-$version-macos-"*.zip .)
-    "$smoke/Sparrow.app/Contents/MacOS/sparrow-app" >/dev/null 2>&1 &
-    app=$!
-    sleep 6
-    kill -0 "$app" 2>/dev/null || { echo "cut-release: the packaged app exited within 6 s" >&2; exit 1; }
-    kill "$app"
-  fi
-  echo "cut-release: smoke test passed (checksums, CLI $version, synthetic ingest, app start)"
+  scripts/smoke-test.sh "$dist" "$version"
   commit="$(git rev-parse --short HEAD)"
   on="$(git -C "$main_root" branch --show-current)"
   cat <<EOF
