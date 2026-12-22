@@ -24,7 +24,7 @@ flowchart LR
 
 ## Install a release
 
-Test builds are on the [Releases page](https://github.com/darkoperator/Sparrow/releases), and each release's notes give the steps for your platform. Install the app and the CLI from the same release; they refuse to talk to each other across versions. To build from source instead, read on.
+Test builds are on the [Releases page](https://github.com/darkoperator/Sparrow/releases), and each release's notes give the steps for your platform. Each release has one installer per platform (Windows `Sparrow_<version>_x64-setup.exe`, macOS on Apple silicon `Sparrow-<version>-macos-arm64.pkg`) that installs the review app, puts the `sparrow` CLI on your `PATH`, and installs the [agent skills](skills/README.md) for your user; installing a newer release updates all three. A CLI-only archive is there too. The app and the CLI refuse to talk to each other across versions, so install a CLI-only archive from the same release as the app. The builds are not code-signed yet, so Windows and macOS warn before running the installer; the release notes say how to proceed. To build from source instead, read on.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ For a release build, use `cargo build --release -p sparrow-cli` (or `scripts/rel
 
 ## The review app
 
-The review app is a desktop app (Tauri) for the analyst. It opens a case file, or builds a new case from a collector folder, and shows the same case the CLI works on. Build it with `scripts/release.sh` (the CLI and the app; `--app` for the app alone). On macOS it produces `target/release/bundle/macos/Sparrow.app`; on Windows, from Git Bash, an installer in `target/release/bundle/nsis/`. See [developer notes](docs/DEVELOPING.md#review-app) for running it from source.
+The review app is a desktop app (Tauri) for the analyst. It opens a case file, or builds a new case from a collector folder, and shows the same case the CLI works on. Build it with `scripts/release.sh` (the CLI and the app; `--app` for the app alone). On macOS it produces `target/release/bundle/macos/Sparrow.app` (and `--package` the installer package); on Windows, from Git Bash, an installer in `target/release/bundle/nsis/` that also holds the CLI. See [developer notes](docs/DEVELOPING.md#review-app) for running it from source.
 
 ![The Events window: every event record with a timeline chart, filters, and flagged rows](docs/images/app-events.jpg)
 

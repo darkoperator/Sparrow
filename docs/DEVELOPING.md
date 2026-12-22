@@ -71,7 +71,9 @@ The Tauri CLI finds `crates/sparrow-app/tauri.conf.json` and runs its `beforeDev
 
 ### Release builds
 
-`scripts/release.sh` builds both release binaries from any directory: `--cli` only the CLI (`target/release/sparrow`), `--app` only the review app (`target/release/sparrow-app`, plus a bundle where the script asks Tauri for one, since `tauri.conf.json` leaves bundling off: `target/release/bundle/macos/Sparrow.app` on macOS, and the per-user NSIS installer `target/release/bundle/nsis/Sparrow_<version>_<arch>-setup.exe` on Windows), neither flag both. On Windows, run it from Git Bash; the binaries end in `.exe`, the first bundle downloads the NSIS tools, and the installer holds the app only, not the CLI. It installs the front-end packages from the lockfile first when `app/node_modules` is missing (`NPM_OFFLINE=1` for `npm ci --offline`) and honours `CARGO_TARGET_DIR`.
+`scripts/release.sh` builds both release binaries from any directory: `--cli` only the CLI (`target/release/sparrow`), `--app` only the review app (`target/release/sparrow-app`, plus a bundle where the script asks Tauri for one, since `tauri.conf.json` leaves bundling off: `target/release/bundle/macos/Sparrow.app` on macOS, and the per-user NSIS installer `target/release/bundle/nsis/Sparrow_<version>_<arch>-setup.exe` on Windows), neither flag both. On Windows, run it from Git Bash; the binaries end in `.exe`, the first bundle downloads the NSIS tools, and `--app` builds the CLI first, because the installer holds it. It installs the front-end packages from the lockfile first when `app/node_modules` is missing (`NPM_OFFLINE=1` for `npm ci --offline`) and honours `CARGO_TARGET_DIR`.
+
+**Installers.** On Windows the script writes a release-only Tauri config (passed to `tauri build --config`, so `tauri.conf.json` and every development build stay as they are) that adds `sparrow.exe` and `crates/sparrow-app/installer/windows/sparrow-path.ps1` to the installer and hooks in `crates/sparrow-app/installer/windows/hooks.nsh`. The installer puts its folder first on the user `PATH` (an upgrade keeps one entry), lists any other `sparrow.exe` on `PATH` as a warning in its details, and runs `sparrow skills install` (never `--force`); the uninstaller takes the folder off `PATH` and leaves the skills. Nothing in the hooks can fail the install. On macOS, `--package` runs `scripts/macos-pkg.sh`, which wraps `Sparrow.app` and the CLI in `Sparrow-<version>-macos-arm64.pkg` (app to `/Applications`, CLI to `/usr/local/bin`) with `crates/sparrow-app/installer/macos/postinstall`, which runs `sparrow skills install` as the logged-in user and warns about other copies on their `PATH`. The package is unsigned unless these are set: `APPLE_SIGNING_IDENTITY` ("Developer ID Application: …") signs the CLI and the app with the hardened runtime, `APPLE_INSTALLER_IDENTITY` ("Developer ID Installer: …") signs the package, and `APPLE_NOTARY_PROFILE` (a `xcrun notarytool store-credentials` keychain profile) notarizes and staples it when both identities are set. `scripts/test-installer-scripts.sh` tests the PATH helper (Git Bash on Windows; it uses the registry value `HKCU\Environment\SparrowPathTest`, never `Path`) and the postinstall (on a Mac).
 
 Windows release builds link the C runtime statically (`+crt-static`, set by the script alone), so they run without the Visual C++ redistributable. To confirm it, `dumpbin /dependents` must not list `MSVCP140.dll` or `VCRUNTIME140.dll`.
 
@@ -81,8 +83,34 @@ Cut a release in its own worktree, never by switching branches in a shared check
 
 1. `scripts/cut-release.sh prepare <version>` creates `../Sparrow-rel-<version>` on branch `release/<version>` off `main`, sets the version in `Cargo.toml` and `app/package.json`, refreshes both lockfiles, and writes `docs/releases/v<version>.md` from the previous release's notes. The tag is `v` plus that exact version.
 2. Write "What's new" in those notes (replacing the TODO), and fix the build ordinal in the first line.
-3. `scripts/cut-release.sh package <version>` commits the release, packages it into `target/release/dist` (the app and the CLI together, because the two refuse to talk across versions, plus a checksum file), and smoke-tests the uploads: checksums, the CLI's version, a synthetic ingest, and the app starting. Builds are unsigned. On another platform, run `scripts/release.sh --package` from the same commit.
+3. `scripts/cut-release.sh package <version>` commits the release, packages it into `target/release/dist` (the app and the CLI together, because the two refuse to talk across versions, plus a checksum file), and smoke-tests the uploads with `scripts/smoke-test.sh`: checksums, the CLI's version, a synthetic ingest, the installer's contents, and the app starting. Nothing is installed. Builds are unsigned unless the `APPLE_*` variables above are set. On another platform, run `scripts/release.sh --package` from the same commit, then `scripts/smoke-test.sh target/release/dist <version>` (on Windows it reads the installer with `7z` when that is on `PATH`).
 4. Run the publish commands it prints: merge into `main`, tag and push, create the GitHub pre-release from the tag with the notes and every platform's files, and remove the worktree.
+
+The first release with the installers needs a new Install section in its notes (later releases carry it forward through `prepare`). Use this, with the version filled in:
+
+```markdown
+## Install
+
+Each platform has one installer for the review app, the `sparrow` CLI and the agent skills. The builds are not code-signed yet, so your system warns you first. `SHA256SUMS-<platform>-<arch>.txt` lets you check each download.
+
+If you installed `sparrow` by hand from an earlier release, delete that copy first: run `where sparrow` (Windows) or `which -a sparrow` (macOS) to find it. An older copy found first on your `PATH` would keep running, and the app refuses a CLI from another release.
+
+### Windows (x64)
+
+Run `Sparrow_<version>_x64-setup.exe`. If Windows shows "Windows protected your PC", choose **More info > Run anyway**. It installs the app and the CLI for your user, adds the CLI to your `PATH` (open a new terminal to use it), and installs the agent skills. Running a newer installer updates all three. To check a download, run `sha256sum -c SHA256SUMS-windows-x64.txt` from Git Bash in the download folder.
+
+### macOS (Apple silicon)
+
+Right-click `Sparrow-<version>-macos-arm64.pkg` and choose **Open** (or open it, then choose **Open Anyway** in System Settings > Privacy & Security). It installs `Sparrow.app` in Applications, `sparrow` in `/usr/local/bin`, and the agent skills for your user. To remove Sparrow: `sudo rm -rf /Applications/Sparrow.app /usr/local/bin/sparrow`. To check a download, run `shasum -a 256 -c SHA256SUMS-macos-arm64.txt` in the download folder.
+
+### CLI only
+
+`sparrow-cli-<version>-<platform>-<arch>` holds just the CLI; put `sparrow` in a folder on your `PATH`, and run `sparrow skills install` for the agent skills.
+
+### Linux and Intel Macs
+
+No build is attached. Build from source with `scripts/release.sh`; see the developer notes.
+```
 
 A release on a private repository is visible only to people with access to the repository.
 
