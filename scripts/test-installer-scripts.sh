@@ -66,9 +66,40 @@ windows_tests() {
   rm -rf "$t1" "$t2"
 }
 
+macos_tests() {
+  local post="$root/crates/sparrow-app/installer/macos/postinstall"
+  local t; t="$(mktemp -d)"
+  # A fake sparrow that records its arguments and exits with $FAKE_EXIT.
+  cat > "$t/sparrow" <<'FAKE'
+#!/bin/sh
+echo "$*" >> "$REC"
+exit "${FAKE_EXIT:-0}"
+FAKE
+  chmod +x "$t/sparrow"
+  local out code me; me="${USER:-$(id -un)}"
+
+  : > "$t/rec"
+  out="$(REC="$t/rec" SPARROW_CONSOLE_USER="$me" SPARROW_CLI="$t/sparrow" "$post" x / / 2>&1)"; code=$?
+  expect postinstall_runs_skills_install "$(head -1 "$t/rec")|$code" "skills install|0"
+  if [ -s "$t/rec" ] && ! grep -q -- --force "$t/rec"; then ok postinstall_never_passes_force
+  else fail postinstall_never_passes_force "args: [$(cat "$t/rec")]"; fi
+
+  : > "$t/rec"
+  out="$(FAKE_EXIT=3 REC="$t/rec" SPARROW_CONSOLE_USER="$me" SPARROW_CLI="$t/sparrow" "$post" x / / 2>&1)"; code=$?
+  case "$out" in
+    *"sparrow skills install"*) expect postinstall_skills_failure_is_not_fatal "$code" 0 ;;
+    *) fail postinstall_skills_failure_is_not_fatal "output was [$out]" ;;
+  esac
+
+  : > "$t/rec"
+  out="$(REC="$t/rec" SPARROW_CONSOLE_USER=loginwindow SPARROW_CLI="$t/sparrow" "$post" x / / 2>&1)"; code=$?
+  expect postinstall_without_console_user_exits_zero "$code|$(cat "$t/rec")" "0|"
+  rm -rf "$t"
+}
+
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) windows_tests ;;
-  Darwin) echo "skip: macOS tests not written yet" ;;
+  Darwin) macos_tests ;;
   *) echo "skip: no installer tests for $(uname -s)" ;;
 esac
 exit $failed
