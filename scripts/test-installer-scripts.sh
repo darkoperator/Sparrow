@@ -104,12 +104,17 @@ FAKE
   out="$(REC="$t/rec" SPARROW_CONSOLE_USER=loginwindow SPARROW_CLI="$t/sparrow" "$post" x / / 2>&1)"; code=$?
   expect postinstall_without_console_user_exits_zero "$code|$(cat "$t/rec")" "0|"
 
+  # During Setup Assistant (and device-management enrollment) the console belongs to _mbsetupuser, not a person.
+  : > "$t/rec"
+  out="$(REC="$t/rec" SPARROW_CONSOLE_USER=_mbsetupuser SPARROW_CLI="$t/sparrow" "$post" x / / 2>&1)"; code=$?
+  expect postinstall_skips_setup_assistant_user "$code|$(cat "$t/rec")" "0|"
+
   # A login shell whose profile waits on input must not hang the install: postinstall gives it no stdin.
   printf '#!/bin/sh
 read -r line
 ' > "$t/shell"; chmod +x "$t/shell"
   : > "$t/rec"
-  if REC="$t/rec" SPARROW_CONSOLE_USER="$me" SPARROW_CLI="$t/sparrow" SPARROW_LOGIN_SHELL="$t/shell"       timeout 10 "$post" x / / >/dev/null 2>&1 < <(sleep 30); then ok postinstall_login_shell_gets_no_stdin
+  if REC="$t/rec" SPARROW_CONSOLE_USER="$me" SPARROW_CLI="$t/sparrow" SPARROW_LOGIN_SHELL="$t/shell" timeout 10 "$post" x / / >/dev/null 2>&1 < <(sleep 30); then ok postinstall_login_shell_gets_no_stdin
   else fail postinstall_login_shell_gets_no_stdin "timed out or failed"; fi
   rm -rf "$t"
 }

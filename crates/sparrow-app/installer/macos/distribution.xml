@@ -15,5 +15,5 @@
   <choice id="dev.sparrow.review.pkg" visible="false">
     <pkg-ref id="dev.sparrow.review.pkg"/>
   </choice>
-  <pkg-ref id="dev.sparrow.review.pkg" version="@VERSION@" onConclusion="none">sparrow.pkg</pkg-ref>
+  <pkg-ref id="dev.sparrow.review.pkg" version="@VERSION@" onConclusion="none">#sparrow.pkg</pkg-ref>
 </installer-gui-script>

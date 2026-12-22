@@ -12,7 +12,7 @@ cli="${SPARROW_CLI:-$(printf '%s' "${3:-/}/usr/local/bin/sparrow" | sed 's#//*#/
 user="${SPARROW_CONSOLE_USER-$(stat -f%Su /dev/console 2>/dev/null)}"
 
 case "$user" in
-  ""|root|loginwindow)
+  ""|root|loginwindow|_mbsetupuser)
     echo "postinstall: no user logged in; run \"sparrow skills install\" yourself"
     exit 0
     ;;

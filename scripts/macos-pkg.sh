@@ -12,7 +12,7 @@
 #                             package (needs both identities)
 set -euo pipefail
 
-[ $# -eq 4 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -eq 4 ] || { sed -n '2,12p' "$0"; exit 2; }
 app="$1"
 cli="$2"
 version="$3"
@@ -30,6 +30,9 @@ mkdir -p "$payload/Applications" "$payload/usr/local/bin" "$work/scripts" "$work
 ditto "$app" "$payload/Applications/Sparrow.app"
 cp "$cli" "$payload/usr/local/bin/sparrow"
 chmod 755 "$payload/usr/local/bin/sparrow"
+# The folders match the ones macOS ships (/Applications is group-writable), so installing never changes them.
+chmod 775 "$payload/Applications"
+chmod 755 "$payload/usr" "$payload/usr/local" "$payload/usr/local/bin"
 cp "$mac/postinstall" "$work/scripts/postinstall"
 chmod 755 "$work/scripts/postinstall"
 
