@@ -6,7 +6,9 @@
 # * --cli   cargo build --release -p sparrow-cli          -> target/release/sparrow
 # * --app   tauri build (front end built into app/dist)   -> target/release/sparrow-app, and a bundle on the platforms
 #           that ask for one (tauri.conf.json leaves bundling off): on macOS target/release/bundle/macos/Sparrow.app,
-#           on Windows the installer target/release/bundle/nsis/Sparrow_<version>_<arch>-setup.exe
+#           on Windows the installer target/release/bundle/nsis/Sparrow_<version>_<arch>-setup.exe, which also holds the
+#           CLI (so --app builds the CLI first there), puts it on the user PATH and runs `sparrow skills install`
+#           (crates/sparrow-app/installer/windows, added through a release-only Tauri config this script writes)
 # * --package  builds both, then puts what a GitHub release uploads in target/release/dist, with its checksums: the app
 #           and the CLI together, because they refuse to talk across versions. It refuses a working tree with changes
 #           to the build inputs (crates/, app/, Cargo.*): a release is the commit, not whatever else sits in the folder.
@@ -25,11 +27,17 @@ while [ $# -gt 0 ]; do
     --cli) cli=1; shift ;;
     --app) app=1; shift ;;
     --package) package=1; cli=1; app=1; shift ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "release: unknown argument $1 (try --help)" >&2; exit 2 ;;
   esac
 done
 if [ $cli -eq 0 ] && [ $app -eq 0 ]; then cli=1; app=1; fi
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) if [ $app -eq 1 ]; then cli=1; fi ;; esac
+
+# Temporary folders, removed on exit.
+tmpdirs=()
+cleanup() { if [ ${#tmpdirs[@]} -gt 0 ]; then rm -rf "${tmpdirs[@]}"; fi; }
+trap cleanup EXIT
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 target="${CARGO_TARGET_DIR:-$root/target}"
@@ -75,7 +83,19 @@ if [ $app -eq 1 ]; then
   # tauri.conf.json's beforeBuildCommand builds the front end into app/dist; run from the root, where the CLI finds it.
   bundles=()
   if [ "$os" = "Darwin" ]; then bundles=(--bundles app); fi
-  if [ -n "$exe" ]; then bundles=(--bundles nsis); fi
+  if [ -n "$exe" ]; then
+    # The installer's extras live in a release-only config, so tauri.conf.json (and every dev build) stays as is.
+    cfgdir="$(mktemp -d)"
+    tmpdirs+=("$cfgdir")
+    win="$root/crates/sparrow-app/installer/windows"
+    cat > "$cfgdir/tauri.release.json" <<JSON
+{ "bundle": {
+    "resources": { "$(cygpath -m "$target/release/sparrow.exe")": "sparrow.exe",
+                   "$(cygpath -m "$win/sparrow-path.ps1")": "sparrow-path.ps1" },
+    "windows": { "nsis": { "installerHooks": "$(cygpath -m "$win/hooks.nsh")" } } } }
+JSON
+    bundles=(--bundles nsis --config "$(cygpath -m "$cfgdir/tauri.release.json")")
+  fi
   (cd "$root" && "$root/app/node_modules/.bin/tauri" build "${bundles[@]+"${bundles[@]}"}")
   echo "release: app binary at $target/release/sparrow-app$exe"
   if [ -d "$target/release/bundle" ]; then
@@ -96,7 +116,7 @@ if [ $package -eq 1 ]; then
   mkdir -p "$dist"
   bundle="$target/release/bundle"
   stage="$(mktemp -d)"
-  trap 'rm -rf "$stage"' EXIT
+  tmpdirs+=("$stage")
   cp "$target/release/sparrow$exe" "$root/LICENSE" "$stage/"
   if [ -n "$exe" ]; then
     # The bundle folder keeps installers from earlier versions; take this version's alone.
