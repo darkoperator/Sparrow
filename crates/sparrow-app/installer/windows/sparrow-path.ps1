@@ -6,8 +6,8 @@
   Add     puts -Dir first on the user PATH, dropping any other entry for the same folder (case and a trailing "\"
           ignored), so a reinstall leaves exactly one.
   Remove  drops the entries for -Dir and nothing else.
-  Others  prints "warning: another sparrow at <path>" for each sparrow.exe on the machine, user or process PATH outside
-          -Dir: an older hand-installed CLI found first would keep running instead of this one.
+  Others  prints "warning: another sparrow at <path>" for each sparrow.exe on the machine, user (-Name) or process PATH
+          outside -Dir: an older hand-installed CLI found first would keep running instead of this one.
 
   The value is read and written raw, so entries such as %USERPROFILE%\bin stay unexpanded, and it stays REG_EXPAND_SZ.
   -Name exists for the tests (scripts/test-installer-scripts.sh); only "Path" broadcasts the change to running apps.
@@ -55,18 +55,23 @@ try {
       if ($rest.Count -ne $all.Count) { Set-Entries $rest }
     }
     'Others' {
+      # The user PATH comes from -Name, like Add and Remove. One unreadable entry (a quoted folder, a drive that is
+      # not there) is skipped on its own, never the ones after it.
       $dirs = @(
         [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
-        [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+        Get-Entries
         $env:Path -split ';'
-      ) | Where-Object { $_.Trim() -ne '' } | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_) }
+      ) | ForEach-Object { $_.Trim().Trim('"') } | Where-Object { $_ -ne '' }
       $seen = @{}
       foreach ($d in $dirs) {
-        $k = Get-Key $d
-        if ($k -eq $target -or $seen.ContainsKey($k)) { continue }
-        $seen[$k] = $true
-        $exe = Join-Path $d.TrimEnd('\') 'sparrow.exe'
-        if (Test-Path -LiteralPath $exe -PathType Leaf) { Write-Output "warning: another sparrow at $exe" }
+        try {
+          $d = [Environment]::ExpandEnvironmentVariables($d)
+          $k = Get-Key $d
+          if ($k -eq $target -or $seen.ContainsKey($k)) { continue }
+          $seen[$k] = $true
+          $exe = [IO.Path]::Combine($d, 'sparrow.exe')
+          if (Test-Path -LiteralPath $exe -PathType Leaf -ErrorAction Stop) { Write-Output "warning: another sparrow at $exe" }
+        } catch { }
       }
     }
   }

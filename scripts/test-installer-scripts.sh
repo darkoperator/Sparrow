@@ -63,6 +63,15 @@ windows_tests() {
   else
     fail others_lists_other_copies "output was [$out]"
   fi
+
+  # A missing drive and a quoted entry ahead of the copy must not end the search.
+  set_val "Q:\nope;\"C:\Program Files\nope\";\"$(cygpath -w "$t1")\""
+  out="$(helper_run -Action Others -Dir "$(cygpath -w "$t2")" -Name SparrowPathTest)"
+  if [[ "${out,,}" == *"${want,,}"* ]]; then
+    ok others_skips_bad_entries
+  else
+    fail others_skips_bad_entries "output was [$out]"
+  fi
   rm -rf "$t1" "$t2"
 }
 
@@ -94,6 +103,14 @@ FAKE
   : > "$t/rec"
   out="$(REC="$t/rec" SPARROW_CONSOLE_USER=loginwindow SPARROW_CLI="$t/sparrow" "$post" x / / 2>&1)"; code=$?
   expect postinstall_without_console_user_exits_zero "$code|$(cat "$t/rec")" "0|"
+
+  # A login shell whose profile waits on input must not hang the install: postinstall gives it no stdin.
+  printf '#!/bin/sh
+read -r line
+' > "$t/shell"; chmod +x "$t/shell"
+  : > "$t/rec"
+  if REC="$t/rec" SPARROW_CONSOLE_USER="$me" SPARROW_CLI="$t/sparrow" SPARROW_LOGIN_SHELL="$t/shell"       timeout 10 "$post" x / / >/dev/null 2>&1 < <(sleep 30); then ok postinstall_login_shell_gets_no_stdin
+  else fail postinstall_login_shell_gets_no_stdin "timed out or failed"; fi
   rm -rf "$t"
 }
 

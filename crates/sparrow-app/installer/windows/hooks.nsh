@@ -19,9 +19,20 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  ; An upgrade runs the old uninstaller with /UPDATE and installs again right after; keep the PATH entry then.
+  ; The PATH entry comes off only once the uninstall has really happened (POSTUNINSTALL): before that, a cancel at
+  ; "Sparrow is running" would leave the CLI installed but off PATH. The helper is copied out first, because the
+  ; uninstall deletes it. $UpdateMode is 1 only when the updater runs the old uninstaller with /UPDATE; the install
+  ; that follows puts the entry back, so leave it.
   ${If} $UpdateMode <> 1
-    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\sparrow-path.ps1" -Action Remove -Dir "$INSTDIR"'
+    InitPluginsDir
+    CopyFiles /SILENT "$INSTDIR\sparrow-path.ps1" "$PLUGINSDIR\sparrow-path.ps1"
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $UpdateMode <> 1
+  ${AndIf} ${FileExists} "$PLUGINSDIR\sparrow-path.ps1"
+    nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\sparrow-path.ps1" -Action Remove -Dir "$INSTDIR"'
     Pop $0
     DetailPrint "The agent skills were left in place; remove them from your agents' skills folders if you want."
   ${EndIf}

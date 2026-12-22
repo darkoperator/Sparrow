@@ -5,7 +5,8 @@
 # Its output goes to /var/log/install.log. It always exits 0: nothing here may fail the install.
 #
 # Arguments from the installer: $1 package path, $2 install location, $3 target volume.
-# For tests (scripts/test-installer-scripts.sh): SPARROW_CLI and SPARROW_CONSOLE_USER override the defaults.
+# For tests (scripts/test-installer-scripts.sh): SPARROW_CLI, SPARROW_CONSOLE_USER and SPARROW_LOGIN_SHELL override
+# the defaults.
 
 cli="${SPARROW_CLI:-$(printf '%s' "${3:-/}/usr/local/bin/sparrow" | sed 's#//*#/#g')}"
 user="${SPARROW_CONSOLE_USER-$(stat -f%Su /dev/console 2>/dev/null)}"
@@ -29,9 +30,10 @@ if ! as_user "$cli" skills install; then
   echo "postinstall: the agent skills were not installed; run \"sparrow skills install\""
 fi
 
-shell="$(dscl . -read "/Users/$user" UserShell 2>/dev/null | awk '{print $2}')"
+shell="${SPARROW_LOGIN_SHELL:-$(dscl . -read "/Users/$user" UserShell 2>/dev/null | awk '{print $2}')}"
 [ -x "$shell" ] || shell=/bin/zsh
-as_user "$shell" -lc '/usr/bin/which -a sparrow' 2>/dev/null | while IFS= read -r found; do
+# No stdin: a profile that reads input must not hang the install.
+as_user "$shell" -lc '/usr/bin/which -a sparrow' </dev/null 2>/dev/null | while IFS= read -r found; do
   [ "$found" = "$cli" ] || echo "warning: another sparrow at $found"
 done
 exit 0
