@@ -873,7 +873,17 @@ mod tests {
             "the stop waited {:?} for a send nobody reads (SEND_STALL is {SEND_STALL:?})",
             started.elapsed()
         );
-        assert_eq!(sending.join().unwrap(), Err(std::io::ErrorKind::BrokenPipe));
+        let sent = sending.join().unwrap();
+        if cfg!(windows) {
+            // Windows takes the whole answer into the socket's buffers, so the send can end without anyone reading;
+            // the stop must still not wait for it (above).
+            assert!(
+                matches!(sent, Ok(()) | Err(std::io::ErrorKind::BrokenPipe)),
+                "{sent:?}"
+            );
+        } else {
+            assert_eq!(sent, Err(std::io::ErrorKind::BrokenPipe));
+        }
         drop(client);
     }
 

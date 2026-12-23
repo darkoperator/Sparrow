@@ -36,8 +36,15 @@ fn normalise(text: &str, tree: &Path, case: &Path) -> String {
         (tree.to_path_buf(), "<ROOT>"),
     ] {
         if !p.as_os_str().is_empty() {
-            s = s.replace(p.to_string_lossy().as_ref(), mask);
+            let raw = p.to_string_lossy();
+            // JSON writes each `\` of a Windows path as `\\`: mask that spelling too.
+            let json = serde_json::to_string(raw.as_ref()).unwrap();
+            s = s.replace(&json[1..json.len() - 1], mask);
+            s = s.replace(raw.as_ref(), mask);
         }
+    }
+    if cfg!(windows) {
+        s = slash_after_masks(&s);
     }
     s = s.replace(sparrow_core::VERSION, "<VERSION>");
     let mut out = String::new();
@@ -62,6 +69,27 @@ fn normalise(text: &str, tree: &Path, case: &Path) -> String {
     if !text.ends_with('\n') {
         out.pop();
     }
+    out
+}
+
+/// Windows only: the rest of a path after `<ROOT>` or `<CASE>` with `/` for its separators (`\` raw, `\\` in JSON),
+/// so the goldens recorded on macOS and Linux hold on Windows too. The path ends at a quote, a backtick, `|`, `)`
+/// or the end of the line.
+fn slash_after_masks(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = ["<ROOT>", "<CASE>"]
+        .iter()
+        .filter_map(|m| rest.find(m))
+        .min()
+    {
+        out.push_str(&rest[..i + 6]);
+        rest = &rest[i + 6..];
+        let end = rest.find(['"', '`', '|', ')', '\n']).unwrap_or(rest.len());
+        out.push_str(&rest[..end].replace("\\\\", "/").replace('\\', "/"));
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
     out
 }
 

@@ -330,7 +330,7 @@ fn summary_prints_the_banner() {
     );
     assert_eq!(
         lines[1],
-        format!("  pull list: sparrow coverage --case {p}")
+        format!("  pull list: sparrow coverage --case {}", app_quoted(p))
     );
     let j = run(&["--json", "summary", "--case", p]);
     let v: Value = serde_json::from_str(&j.out).unwrap();
@@ -357,7 +357,10 @@ fn ingest_prints_the_banner_after_the_profile_summary() {
     assert!(lines[..at].iter().any(|l| l.starts_with("profile:")));
     assert_eq!(
         lines[at + 1],
-        format!("  pull list: sparrow coverage --case {}", case.display())
+        format!(
+            "  pull list: sparrow coverage --case {}",
+            app_quoted(&case.display().to_string())
+        )
     );
 }
 
@@ -419,6 +422,19 @@ fn a_run_that_failed_before_its_unit_is_pulled_with_unknown_sources() {
 }
 
 /// `'`-quoted for a POSIX shell, as the app quotes it.
+/// The pull-list rule (the CLI's `app_shell_quote`, the app's `shellQuote`): a plain word as is, anything else in
+/// single quotes. A temp path is plain on macOS and Linux, quoted on Windows (`\`, `~`).
+fn app_quoted(s: &str) -> String {
+    let plain = !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "@%_+=:,./-".contains(c));
+    if plain {
+        s.to_string()
+    } else {
+        format!("'{}'", s.replace('\'', r"'\''"))
+    }
+}
+
 fn quoted(p: &std::path::Path) -> String {
     format!("'{}'", p.display().to_string().replace('\'', r"'\''"))
 }
@@ -434,7 +450,8 @@ fn the_pull_list_line_quotes_a_case_path_with_spaces() {
         lines[1],
         format!("  pull list: sparrow coverage --case {}", quoted(&path))
     );
-    assert!(lines[1].ends_with(r"/my case'\''s.duckdb'"), "{}", lines[1]);
+    let tail = format!(r"{}my case'\''s.duckdb'", std::path::MAIN_SEPARATOR);
+    assert!(lines[1].ends_with(&tail), "{}", lines[1]);
 }
 
 #[test]
