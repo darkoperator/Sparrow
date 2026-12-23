@@ -309,13 +309,14 @@ pub fn derive(conn: &Connection) -> Result<usize> {
     }
 
     // Evidence signal: ual_beyond_standard_retention -> audit_premium.
+    // `epoch_us`, not `epoch`: on TIMESTAMPTZ `epoch` needs the ICU extension, which DuckDB would download.
     {
         let mut stmt = conn.prepare(
-            "SELECT c.tenant_key, min(epoch(u.event_time))::BIGINT
+            "SELECT c.tenant_key, min(epoch_us(u.event_time)) // 1000000
              FROM ual_events u JOIN collections c ON c.collection_id = u.collection_id
              WHERE c.collected_at IS NOT NULL
                AND u.workload IN ('Exchange', 'AzureActiveDirectory', 'SharePoint', 'OneDrive')
-               AND epoch(u.event_time) < epoch(c.collected_at) - 182 * 86400
+               AND epoch_us(u.event_time) < epoch_us(c.collected_at) - 182 * 86400000000
              GROUP BY c.tenant_key",
         )?;
         let rows: Vec<(String, i64)> = stmt
