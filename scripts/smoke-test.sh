@@ -5,8 +5,8 @@
 #
 # Checks: the checksums; the CLI archive's sparrow reports <version> and ingests a synthetic case; on Windows, the
 # installer holds the app, the CLI (reporting <version>) and the PATH helper (needs 7z on PATH, else skipped with a
-# note); on macOS, the package holds the app, the CLI (reporting <version>) and the postinstall, and the app starts and
-# stays up for 6 s. Never touches PATH, skills or installed apps. Called by
+# note); on macOS, the package holds the app (with a valid signature, ad-hoc or not), the CLI (reporting <version>)
+# and the postinstall, and the app starts and stays up for 6 s. Never touches PATH, skills or installed apps. Called by
 # scripts/cut-release.sh package; on Windows, run it by hand after scripts/release.sh --package.
 set -euo pipefail
 
@@ -49,8 +49,15 @@ cli="$work/cli/sparrow$exe"
 got="$(version_of "$cli")" || die "the packaged CLI cannot run"
 [ "$got" = "$version" ] || die "the packaged CLI says $got, expected $version"
 checks+=("CLI $version")
+# On macOS the ingest runs with an empty home folder and no network: a DuckDB extension that is not built in would
+# otherwise load from this machine's ~/.duckdb, or be downloaded, and hide a failure on a clean or offline machine.
+fresh=(env)
+if [ "$(uname -s)" = "Darwin" ]; then
+  mkdir -p "$work/home"
+  fresh=(env HOME="$work/home" sandbox-exec -p '(version 1)(allow default)(deny network*)')
+fi
 "$cli" synth --scenario bec-aitm --collector hawk4 --out "$work/tree" >/dev/null || die "synth failed"
-"$cli" ingest "$work/tree" --case "$work/case.duckdb" >/dev/null || die "ingest of the synthetic case failed"
+"${fresh[@]}" "$cli" ingest "$work/tree" --case "$work/case.duckdb" >/dev/null || die "ingest of the synthetic case failed"
 checks+=("synthetic ingest")
 
 # 3. The installer.
@@ -75,6 +82,7 @@ elif [ "$(uname -s)" = "Darwin" ]; then
   pkgutil --expand-full "$pkg" "$work/pkg" >/dev/null || die "pkgutil cannot expand $(basename "$pkg")"
   payload="$work/pkg/sparrow.pkg/Payload"
   [ -d "$payload/Applications/Sparrow.app" ] || die "the package does not hold Applications/Sparrow.app"
+  codesign --verify --deep --strict "$payload/Applications/Sparrow.app" || die "the packaged app's signature is not valid"
   [ -x "$work/pkg/sparrow.pkg/Scripts/postinstall" ] || die "the package has no postinstall"
   got="$(version_of "$payload/usr/local/bin/sparrow")" || die "the package's CLI cannot run"
   [ "$got" = "$version" ] || die "the package's CLI says $got, expected $version"

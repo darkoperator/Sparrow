@@ -44,6 +44,9 @@ if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
   signed=1
 else
   echo "macos-pkg: APPLE_SIGNING_IDENTITY not set; building unsigned"
+  # An ad-hoc signature names no developer, but it covers the whole bundle: the linker's own signature covers only the
+  # binary, so codesign --verify rejects the app.
+  codesign --force --sign - "$payload/Applications/Sparrow.app"
 fi
 
 # Not relocatable: install to /Applications even if another Sparrow.app sits elsewhere on the disk.
