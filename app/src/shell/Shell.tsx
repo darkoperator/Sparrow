@@ -476,7 +476,7 @@ export default function Shell({ screens = {}, entityTab, accessTab }: ShellProps
         </div>
       )}
       <div className="layout">
-        <HighlightsProvider caseId={info.case_id}>
+        <HighlightsProvider caseId={info.case_id} refresh={`${dataEpoch}.${dataVersion}.${badgeTick}`}>
           <NavContext.Provider value={{ openEntity, openAccess, openTable, showInEvents, openFinding }}>
             <RefreshBadgesContext.Provider value={refreshBadges}>
             <WriteBlockedContext.Provider value={writeBlockedReason(info.read_only_reason, settings.analyst)}>

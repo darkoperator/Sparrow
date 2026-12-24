@@ -71,12 +71,16 @@ export function indicatorRules(list: ActiveIndicator[]): HighlightRule[] {
 
 const message = (e: unknown) => (isCmdError(e) ? e.message : String(e));
 
-export function HighlightsProvider({ caseId, children }: { caseId: string; children: ReactNode }) {
+/** `refresh` changes whenever the case was written to: the indicators are then read again. */
+export function HighlightsProvider({ caseId, refresh = "", children }: { caseId: string; refresh?: string; children: ReactNode }) {
   const [sets, setSets] = useState<HighlightSet[]>([]);
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const [indicatorsOn, setIndicatorsOn] = useState(true);
   const [indicators, setIndicators] = useState<ActiveIndicator[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [setsError, setError] = useState<string | null>(null);
+  // Apart from the sets' error, so a read that works again clears its own message and no other.
+  const [indicatorsError, setIndicatorsError] = useState<string | null>(null);
+  const error = setsError ?? indicatorsError;
   // The sets as last confirmed by the backend (null until loaded) and the tail of the save queue.
   const confirmed = useRef<HighlightSet[] | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -93,14 +97,26 @@ export function HighlightsProvider({ caseId, children }: { caseId: string; child
         if (live) setError(message(e));
       },
     );
-    indicatorsActive().then(
-      (i) => live && setIndicators(i),
-      (e: unknown) => live && setError(message(e)),
-    );
     return () => {
       live = false;
     };
   }, [caseId]);
+
+  useEffect(() => {
+    let live = true;
+    indicatorsActive().then(
+      // The same list keeps its identity, so a write that changed no indicator redraws no grid.
+      (i) => {
+        if (!live) return;
+        setIndicators((was) => (JSON.stringify(was) === JSON.stringify(i) ? was : i));
+        setIndicatorsError(null);
+      },
+      (e: unknown) => live && setIndicatorsError(message(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [caseId, refresh]);
 
   /** Runs `work` after every earlier change has finished. */
   const enqueue = useCallback((work: () => Promise<boolean>) => {

@@ -437,6 +437,21 @@ describe("Shell", () => {
     expect(screen.getByRole("button", { name: `tick ${before + 1}` })).toBeInTheDocument();
   });
 
+  it("a write makes the highlights read the indicators again", async () => {
+    dialogOpen.mockResolvedValue("/synthetic/case-a.duckdb");
+    const user = userEvent.setup();
+    function Writer() {
+      const refresh = useRefreshBadges();
+      return <button onClick={refresh}>wrote</button>;
+    }
+    render(<Shell screens={{ accounts: () => <Writer /> }} />);
+    await user.click(await screen.findByRole("button", { name: "Open a case" }));
+    await user.click(await screen.findByRole("tab", { name: "Accounts" }));
+    const reads = vi.mocked(api.indicatorsActive).mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "wrote" }));
+    await waitFor(() => expect(vi.mocked(api.indicatorsActive).mock.calls.length).toBe(reads + 1));
+  });
+
   it("nav_open_access_shows_the_tab", async () => {
     dialogOpen.mockResolvedValue("/synthetic/case-a.duckdb");
     const user = userEvent.setup();
