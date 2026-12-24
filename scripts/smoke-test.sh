@@ -5,12 +5,13 @@
 #
 # Checks: the checksums; the CLI archive's sparrow reports <version> and ingests a synthetic case; on Windows, the
 # installer holds the app, the CLI (reporting <version>) and the PATH helper (needs 7z on PATH, else skipped with a
-# note); on macOS, the package holds the app (with a valid signature, ad-hoc or not), the CLI (reporting <version>)
-# and the postinstall, and the app starts and stays up for 6 s. Never touches PATH, skills or installed apps. Called by
-# scripts/cut-release.sh package; on Windows, run it by hand after scripts/release.sh --package.
+# note); on macOS, the package holds the app (with a valid signature, ad-hoc or not), the CLI (reporting <version>,
+# the same file as in the CLI archive) and the postinstall, and the app starts and stays up for 6 s. Never touches
+# PATH, skills or installed apps. Called by scripts/cut-release.sh package; on Windows, run it by hand after
+# scripts/release.sh --package.
 set -euo pipefail
 
-[ $# -eq 2 ] || { sed -n '2,10p' "$0"; exit 2; }
+[ $# -eq 2 ] || { sed -n '2,11p' "$0"; exit 2; }
 dist="$1"
 version="$2"
 die() { echo "smoke-test: $*" >&2; exit 1; }
@@ -86,6 +87,7 @@ elif [ "$(uname -s)" = "Darwin" ]; then
   [ -x "$work/pkg/sparrow.pkg/Scripts/postinstall" ] || die "the package has no postinstall"
   got="$(version_of "$payload/usr/local/bin/sparrow")" || die "the package's CLI cannot run"
   [ "$got" = "$version" ] || die "the package's CLI says $got, expected $version"
+  cmp -s "$payload/usr/local/bin/sparrow" "$cli" || die "the CLI archive and the package hold different sparrow binaries"
   checks+=("installer contents")
   "$payload/Applications/Sparrow.app/Contents/MacOS/sparrow-app" >/dev/null 2>&1 &
   app=$!

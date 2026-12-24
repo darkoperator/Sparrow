@@ -124,7 +124,13 @@ if [ $package -eq 1 ]; then
     cp "$bundle/nsis/Sparrow_${version}_${arch}-setup.exe" "$dist/"
     powershell.exe -NoProfile -Command "Compress-Archive -Path '$(cygpath -w "$stage")\*' -DestinationPath '$(cygpath -w "$dist")\sparrow-cli-$version-windows-$arch.zip'"
   elif [ "$os" = "Darwin" ]; then
-    "$root/scripts/macos-pkg.sh" "$bundle/macos/Sparrow.app" "$target/release/sparrow" "$version"       "$dist/Sparrow-$version-macos-$arch.pkg"
+    "$root/scripts/macos-pkg.sh" "$bundle/macos/Sparrow.app" "$target/release/sparrow" "$version" \
+      "$dist/Sparrow-$version-macos-$arch.pkg"
+    # The archive holds the package's own CLI: signed when the package is, and covered by the package's notarization
+    # (Apple's approval is per binary). A bare binary cannot be stapled, so macOS looks that approval up online.
+    pkgutil --expand-full "$dist/Sparrow-$version-macos-$arch.pkg" "$stage/pkg" >/dev/null
+    mv "$stage/pkg/sparrow.pkg/Payload/usr/local/bin/sparrow" "$stage/sparrow"
+    rm -rf "$stage/pkg"
     tar -czf "$dist/sparrow-cli-$version-macos-$arch.tar.gz" -C "$stage" .
   else
     tar -czf "$dist/sparrow-cli-$version-linux-$arch.tar.gz" -C "$stage" .
