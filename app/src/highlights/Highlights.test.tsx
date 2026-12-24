@@ -265,4 +265,35 @@ describe("Highlights", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("cannot be changed"));
     expect(m.set).not.toHaveBeenCalled();
   });
+
+  it("a write reads the indicators again, without reopening the case or reading the stored sets again", async () => {
+    const at = (refresh: string) => (
+      <HighlightsProvider caseId={CASE} refresh={refresh}>
+        <Screen />
+      </HighlightsProvider>
+    );
+    m.ind.mockResolvedValue([]);
+    const { rerender } = render(at("0"));
+    await screen.findByText("No highlight sets for this case.");
+    expect(rowOf("198.51.100.7")).not.toHaveClass("hl-red");
+    const reads = m.get.mock.calls.length;
+    m.ind.mockResolvedValue([{ ioc_type: "ip", value: "198.51.100.7", verdict: "malicious" }]);
+    rerender(at("1"));
+    await waitFor(() => expect(rowOf("198.51.100.7")).toHaveClass("hl-red"));
+    expect(m.get.mock.calls.length).toBe(reads);
+  });
+
+  it("a failed indicator read clears its message once a later read works", async () => {
+    const at = (refresh: string) => (
+      <HighlightsProvider caseId={CASE} refresh={refresh}>
+        <HighlightsError />
+      </HighlightsProvider>
+    );
+    m.ind.mockRejectedValue({ kind: "internal", message: "case busy" } satisfies CmdError);
+    const { rerender } = render(at("0"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("case busy");
+    m.ind.mockResolvedValue([]);
+    rerender(at("1"));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
 });

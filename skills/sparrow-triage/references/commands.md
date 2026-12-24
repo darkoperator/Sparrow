@@ -239,7 +239,9 @@ sparrow note add ual_events:<RECORD_KEY> --text "creates the rule 3 minutes afte
 
 - `window_start`: the tenant's first sign-in of any kind. Every "before" is "before, within the capture".
 - `user_signin_days_before`: distinct UTC days the finding's actor had a SUCCESSFUL sign-in from that address before
-  the evidence event; null = cannot be compared (unknown, never zero). `user_first_signin`: the first such sign-in.
+  the evidence event; null = cannot be compared (unknown, never zero). `user_first_signin`: the first such sign-in. The
+  event's own day counts, so 1 with a first sign-in minutes before the event is newly observed in
+  this capture, not familiar.
 - `other_signals`: the actor's other findings (not this one), at most 5 in finding-list order, with the total.
 - `targets` (forwarding findings): every forward, redirect, copy or blind-copy address of the evidence; `scope`
   internal (the actor's own address or a tenant domain) or external. `prior_messages` = message-trace rows between the
@@ -248,8 +250,8 @@ sparrow note add ual_events:<RECORD_KEY> --text "creates the rule 3 minutes afte
   before you hunt for a missing file: with a trace present, a null means no actor or no time.) List EVERY target of an
   attacker rule, internal ones included.
 - `facts_unavailable: <reason>` instead of `facts` means the enrichment is not current: run `sparrow detect`.
-- Facts are counter-evidence: "an address used on 9 earlier days" lowers suspicion, "never used before in this capture"
-  raises it, neither decides it (see `bec-triage`).
+- Facts are counter-evidence: "an address used on 9 days, first weeks before" lowers suspicion, "never used before in
+  this capture" raises it, neither decides it (see `bec-triage`).
 
 `pivot user` has an `addresses` section: the same list as `accounts` (with `unavailable: <reason>` when the roll-up
 is not current).

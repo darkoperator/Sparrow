@@ -130,9 +130,13 @@ fn facts_lines(facts: &FindingFacts) -> Vec<String> {
     )];
     for ip in &facts.actor_ips {
         out.push(format!(
-            "  {}  signed in by this user on {} earlier day(s) within the capture",
+            "  {}  signed in by this user before the event on {} day(s) within the capture{}",
             safe(&ip.ip),
-            count(ip.user_signin_days_before)
+            count(ip.user_signin_days_before),
+            ip.user_first_signin
+                .as_ref()
+                .map(|t| format!(", first at {}", audit::ts_text(t)))
+                .unwrap_or_default()
         ));
     }
     out.push(format!(
@@ -648,7 +652,9 @@ mod tests {
                 is_hosting: None,
                 spray_source: false,
                 user_signin_days_before: days,
-                user_first_signin: None,
+                user_first_signin: days
+                    .filter(|n| *n > 0)
+                    .and_then(|_| DateTime::from_timestamp(1_786_000_000, 0)),
             }],
             other_signals: OtherSignals {
                 total: 0,
@@ -667,19 +673,25 @@ mod tests {
     fn a_null_count_is_unknown_never_zero() {
         let text = facts_lines(&facts(None, None, false)).join("\n");
         assert!(text.contains("window start unknown"), "{text}");
-        assert!(text.contains("on unknown earlier day(s)"), "{text}");
+        assert!(
+            text.contains("before the event on unknown day(s)"),
+            "{text}"
+        );
         assert!(text.contains("prior messages unknown"), "{text}");
         // A known zero is printed as 0, and is not the same text as unknown.
         let zero = facts_lines(&facts(Some(0), Some(0), true)).join("\n");
         assert!(
-            zero.contains("on 0 earlier day(s)") && zero.contains("prior messages 0"),
+            zero.contains("before the event on 0 day(s)") && zero.contains("prior messages 0"),
             "{zero}"
         );
         assert!(!zero.contains("unknown"), "{zero}");
         let three = facts_lines(&facts(Some(3), Some(14), true)).join("\n");
         assert!(
-            three.contains("on 3 earlier day(s)") && three.contains("prior messages 14"),
+            three.contains("before the event on 3 day(s)") && three.contains("prior messages 14"),
             "{three}"
         );
+        // The first sign-in is named, since the event's own day counts; there is none to name at 0.
+        assert!(three.contains(", first at 2026-08-06T"), "{three}");
+        assert!(!zero.contains("first at"), "{zero}");
     }
 }

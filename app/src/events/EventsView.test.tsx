@@ -794,6 +794,28 @@ describe("EventsView", () => {
     }
   });
 
+  it("a_filter_to_a_short_result_never_loads_more_of_the_old_query", async () => {
+    // The grid asks for more as soon as the short result shows, before the view had noted it: the next page of the
+    // old, longer query was then added under the new filter.
+    const base = fx.eventsList();
+    const make = (offset: number, n: number) =>
+      Array.from({ length: n }, (_, i): EventRow => ({ ...base[i % base.length], record_key: `k${offset + i}` }));
+    h.override.events_page = (a) => {
+      const offset = a!.offset as number;
+      if ((a!.query as EventQuery).ai === "marked") return { rows: make(9000, 3), offset, total: 3, total_capped: false };
+      return { rows: make(offset, 200), offset, total: 900, total_capped: false };
+    };
+    view();
+    await shown(200, 900);
+    fireEvent.change(screen.getByLabelText("Agent marks"), { target: { value: "marked" } });
+    await shown(3, 3);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(screen.getByText("3 of 3 shown")).toBeInTheDocument();
+    expect(callsOf("events_page").map((c) => c.args!.offset)).toEqual([0, 0]);
+  });
+
   it("more_rows_load_when_the_grid_nears_its_end", async () => {
     const base = fx.eventsList();
     const make = (offset: number, n: number) =>

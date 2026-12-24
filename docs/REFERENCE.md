@@ -292,7 +292,7 @@ facts (`persistence`, `consent`, `mfa_change`); it is not part of the rule's has
 | --- | --- |
 | `window_start` | The tenant's first sign-in of any kind (null when it has none). |
 | `actor_ips[]` | One entry per distinct address on the finding's evidence rows (the `timeline` ip of each row; state rows such as `inbox_rules` and `mailboxes` have none), by first evidence time: `ip`, `asn`, `asn_org`, `is_hosting` (`ip_intel`), `spray_source` (in the tenant's `spray_sources`), `user_signin_days_before`, `user_first_signin`. |
-| `user_signin_days_before` | Distinct UTC days on which the finding's actor had a SUCCESSFUL sign-in (`error_code` 0 or NULL) from that address strictly before the earliest evidence event from it; `user_first_signin` is the first such sign-in (null when none). A sprayer's failures never make an address look familiar. Null means it cannot be compared (shown "unknown", never 0). |
+| `user_signin_days_before` | Distinct UTC days on which the finding's actor had a SUCCESSFUL sign-in (`error_code` 0 or NULL) from that address strictly before the earliest evidence event from it, so a sign-in earlier on the event's own day counts as a day; `user_first_signin` is the first such sign-in (null when none). A sprayer's failures never make an address look familiar. Null means it cannot be compared (shown "unknown", never 0). |
 | `other_signals` | `{total, items}`: the actor's other findings of the tenant (case-insensitive, never this one), at most 5 in `finding list` order, each `{rule_id, severity, first_seen}`; `total` 0 when the finding has no actor. |
 | `targets[]` | Only when the evidence carries a forwarding or redirect address: every address in `inbox_rules` `forward_to`, `forward_as_attachment_to`, `redirect_to`; `mailboxes` `forwarding_smtp_address`, `forwarding_address`; `transport_rules` `redirect_to`, `blind_copy_to`, `copy_to`, `add_to_recipients`; or the UAL and admin-audit cmdlet parameters (`ForwardingSmtpAddress`, `ForwardingAddress`, `ForwardTo`, `ForwardAsAttachmentTo`, `RedirectTo`, `RedirectMessageTo`, `BlindCopyTo`, `CopyTo`, `AddToRecipients`). Deduplicated, lower-case, `smtp:` prefix and display name removed, trailing dots stripped, sorted; a value with no address is not a target. Each `{address, domain, scope, prior_messages}`: `scope` is `internal` when the address is the actor's own (UPN or mailbox primary address) or its domain, or a parent domain, is in `tenant_domains` (analyst overrides included), else `external`; `prior_messages` counts the tenant's `message_trace` rows between the actor and the address, either direction, received strictly before the earliest evidence event carrying it; null = unknown / not comparable (the tenant has no message trace at all, OR the finding has no actor, OR that evidence has no event time), never 0. |
 
@@ -818,8 +818,8 @@ The report has an "Accounts" section after the executive-summary placeholder: on
 severity first, with its stages, first suspicious time, how many of its findings have an accepted review
 ("Reviewed") and its top addresses with their reasons. A `--reviewed-only` report has no table there, only the line
 "Account roll-up omitted: it is computed from all findings, including ones not yet reviewed." Under each confirmed
-finding that has stored facts there is a "Facts" list (fixed sentences: the addresses the user signed in from on
-earlier days within the capture, the account's other findings, the targets of a forwarding with their scope and
+finding that has stored facts there is a "Facts" list (fixed sentences: on how many days the user
+signed in from each address before the event and when first, within the capture, the account's other findings, the targets of a forwarding with their scope and
 earlier messages). They are facts computed by detection, never a verdict; a count that cannot be compared reads
 "unknown", and when the enrichment is not current the section and each such finding say "unavailable" with the
 reason (run `sparrow detect`). The workbook has an "Accounts" sheet (with a "Reviewed" column) and a `Facts` column
@@ -925,7 +925,10 @@ or move it as evidence comes in. It reports facts, no verdict:
   session (or IP) as the only scope (the case's accepted flags left out), limited to the window.
 - **Mail**: message trace to the account from 24 hours before the window to its end (a lure is in view), and mail it
   sent in the window, at most 200 each (`mail_truncated`).
-- **Config changes**: the account's `config_change` events in the window, with their `row`.
+- **Config changes**: the events in the window in which the account changed how a mailbox, an account or the tenant is
+  set up, with their `row`: the categories `mail_rule`, `forwarding`, `permission`, `app_consent`, `app_credential`,
+  `role_change`, `mfa_change`, `audit_tamper`, `config_change` and `device`. A change someone else made to the account
+  (an admin's cmdlet on its mailbox) is not here: look for it with the account as the target.
 - **Findings**: every finding of the account with its first and last time, also when the window holds no event (then
   the text says so and these times help to move it).
 - **Next**: ready commands per session (`sparrow access ... --brief`, `sparrow mark flag --value session=...|ip=...

@@ -3,6 +3,7 @@
 //! "malicious"). A count that cannot be compared is "unknown", never 0. Values are escaped like the rest of the
 //! report ([`one`]: Markdown and HTML escaping on top of `display_safe_line`).
 
+use super::iso;
 use super::text::single_line as one;
 use crate::Result;
 use crate::case::read::FactsField;
@@ -80,10 +81,18 @@ pub fn fact_lines(facts: &FindingFacts) -> Vec<String> {
     let mut out = Vec::new();
     for ip in &facts.actor_ips {
         let mut s = match ip.user_signin_days_before {
-            Some(n) => format!(
-                "Address {} — this user signed in from it on {n} earlier day(s) within the capture{since}.",
-                one(&ip.ip)
-            ),
+            // The event's own day counts as a day, so the first sign-in is named: minutes before is not familiar.
+            Some(n) => {
+                let first = ip
+                    .user_first_signin
+                    .as_ref()
+                    .map(|t| format!(", first at {}", iso(t)))
+                    .unwrap_or_default();
+                format!(
+                    "Address {} — before this event, this user signed in from it on {n} day(s){first}, within the capture{since}.",
+                    one(&ip.ip)
+                )
+            }
             None => format!(
                 "Address {} — earlier sign-ins from it by this user: unknown (not comparable within the capture).",
                 one(&ip.ip)
@@ -190,7 +199,7 @@ mod tests {
                     is_hosting: Some(true),
                     spray_source: true,
                     user_signin_days_before: Some(3),
-                    user_first_signin: None,
+                    user_first_signin: Some(Utc.with_ymd_and_hms(2026, 8, 2, 9, 15, 0).unwrap()),
                 },
                 ActorIp {
                     ip: "203.0.113.9".into(),
@@ -233,7 +242,7 @@ mod tests {
         assert_eq!(
             lines,
             vec![
-                "Address 198.51.100.7 — this user signed in from it on 3 earlier day(s) within the capture (since 2026-08-01). It is in a hosting provider network (Example Hosting). It is a password-spray source of this tenant.",
+                "Address 198.51.100.7 — before this event, this user signed in from it on 3 day(s), first at 2026-08-02T09:15:00Z, within the capture (since 2026-08-01). It is in a hosting provider network (Example Hosting). It is a password-spray source of this tenant.",
                 "Address 203.0.113.9 — earlier sign-ins from it by this user: unknown (not comparable within the capture).",
                 "Other findings on this account: 7 (SPW-ID-004 high, +6 more).",
                 "Target bob@partner.example — external; 14 earlier message(s) with this user.",
