@@ -4,6 +4,8 @@ Sparrow turns Microsoft 365 evidence for a business-email-compromise investigati
 
 One case can contain multiple collections and tenants. Sparrow does not collect evidence from Microsoft 365 itself: give it collector output you are authorized to examine. Its local CLI needs no network connection at runtime.
 
+**New to Sparrow? Start with the [investigation guide](docs/guide/README.md)**: one practice case from import to report, by hand and with an AI agent, with pictures of each step.
+
 For the full collector/artifact map, profile tables, detection semantics, and synthetic-data reference, see [Reference](docs/REFERENCE.md). Every built-in detection rule is described in [Detection rules](docs/RULES.md).
 
 ```mermaid

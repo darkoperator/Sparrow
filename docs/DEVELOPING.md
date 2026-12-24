@@ -129,3 +129,20 @@ npm --prefix app run build               # tsc type check + Vite build
 ```
 
 Security settings live in `crates/sparrow-app/tauri.conf.json` (CSP: the app's own assets and IPC only) and `crates/sparrow-app/capabilities/default.json` (core defaults plus the open and save dialogs; no shell, fs, http or updater plugins).
+
+### Pictures in the investigation guide
+
+`scripts/guide-images.py CAPTURES_DIR` builds everything in `docs/guide/images` from PNG captures of the app window. The
+script's `STILLS` and `ANIMATIONS` tables name each capture and hold the captions and click positions. The animations are
+single SVG files with the captures embedded and CSS doing the movement, because GitHub shows an SVG as an image: scripts
+and links to other files don't work there. It needs `cwebp`.
+
+To retake them after a change to the app:
+
+1. Use the practice case from [the guide](guide/README.md#follow-along-with-the-same-case), never customer evidence. Put
+   it in a path without your name in it, and run the app with `HOME` set to an empty folder, so your own recent cases and
+   GeoIP files stay out of the pictures (set `CARGO_HOME` and `RUSTUP_HOME` to your real ones).
+2. Size the window to 1440 x 900 (1280 x 800 for the import dialog) on a 2x display, dark theme.
+3. Follow the guide and save a capture at each step under the name in the script. In a debug build the Tauri MCP bridge
+   can drive the window and take the captures; the native file dialogs have to be answered by hand.
+4. Run the script, then look at each SVG in a browser.
