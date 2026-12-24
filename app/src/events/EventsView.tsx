@@ -2,7 +2,7 @@
 // boxes hold what the analyst types; Search (or Enter, a summary count, a chart drag, a cell menu) runs it. Results
 // are replaced only when a run succeeds, so a cancelled or refused search leaves the previous ones on screen, and
 // Export CSV, paging and sorting always act on the query that produced what is shown.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   eventsExportCsv,
   eventsHistogram,
@@ -184,9 +184,10 @@ export default function EventsView({ entity, chip, onClearChip, onRangeChange, o
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [detailVersion, setDetailVersion] = useState(0);
 
-  // What the run functions read, kept current after each render (an effect, so no ref is written during render).
+  // What the run functions read, kept current after each render (an effect, so no ref is written during render). A layout
+  // effect: the grid's own effect may ask for the next page at once, and must not find the previous query here.
   const latest = useRef({ draft, shown, onRangeChange, rows, total, maxLoaded });
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = { draft, shown, onRangeChange, rows, total, maxLoaded };
   });
   useEffect(() => {
