@@ -793,7 +793,7 @@ fn purview_creation_date_falls_back_to_a_day_first_value() {
     let got: Option<String> = case
         .conn()
         .query_row(
-            "SELECT strftime(event_time AT TIME ZONE 'UTC', '%Y-%m-%dT%H:%M:%S') \
+            "SELECT strftime(CAST(event_time AS TIMESTAMP), '%Y-%m-%dT%H:%M:%S') \
              FROM ual_events WHERE record_id = ?::UUID",
             [&id],
             |r| r.get(0),

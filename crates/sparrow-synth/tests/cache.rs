@@ -498,7 +498,7 @@ fn a_cached_case_equals_the_uncached_helper() {
     let plain = ingest_generated_detected(dir.path(), &manifest);
     assert_eq!(table_counts(&cached.case), table_counts(&plain));
     // The digest includes timestamps rendered as text: a copy of a cached case must show them in
-    // the same session time zone as a case ingested in this process (see `Cache::case`).
+    // the same time zone (UTC: nothing loads ICU) as a case ingested in this process.
     assert_eq!(detection_digest(&cached.case), detection_digest(&plain));
     assert!(count(&cached.case, "detection_runs") > 0, "detection ran");
 }

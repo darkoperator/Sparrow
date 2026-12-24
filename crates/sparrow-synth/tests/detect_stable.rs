@@ -1,7 +1,8 @@
 //! Detection results are a function of the case only: findings, their evidence, and the
 //! detection_runs rows (everything but the wall-clock `duration_ms`) hash to a pinned value.
 //! The digests were recorded before the run path was optimised (Task 12 performance work) and
-//! must not change with it; a rule change re-records them on purpose.
+//! must not change with it; a rule change re-records them on purpose. Times are hashed as UTC text, so the
+//! digests hold in any time zone (re-recorded 2026-12-24, when profiling stopped loading ICU and its local time).
 
 use sha2::{Digest, Sha256};
 use sparrow_core::Case;
@@ -54,17 +55,17 @@ fn detection_results_are_stable() {
         (
             "bec-aitm",
             Collector::Hawk4,
-            "70b6856ba3dede5eab9cc31d58cb6b509d72f201ea1a8fd847a113c01046d6a3",
+            "00a942ecdac7963b2deec97491d3c37b15d768f96dbb2e21b41de48b32897dc4",
         ),
         (
             "audit-tamper",
             Collector::Invictus,
-            "56bcadedda037457a0553dc5d39eb7ec9950dcc73e03ad472dd7e21839f8363a",
+            "f6643d9dc2f7e54cfc343bb33111651279f2798d31f52c328a24c91c1cc94cdb",
         ),
         (
             "hawk-investigate",
             Collector::Hawk3,
-            "7b398d7c1aebc00f09c1d8c0b0397da39dbfdfa87ddce41a19769659f6242fbb",
+            "55287e5d88f5ce7e39a4f91db9560cf6dca72089823837e0fbab0953bdabaa4e",
         ),
     ] {
         let got = digest(scenario, c);

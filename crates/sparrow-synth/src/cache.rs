@@ -173,9 +173,8 @@ struct Done {
     /// A tree: sha256 of manifest.json, and every file under `tree/`.
     manifest_sha256: Option<String>,
     tree_files: Option<Vec<FileSig>>,
-    /// A case: the signature of case.duckdb, and the session time zone the build ingested under.
+    /// A case: the signature of case.duckdb.
     case_file: Option<FileSig>,
-    time_zone: Option<String>,
 }
 
 /// An advisory per-entry lock: a file created with `create_new` that holds its owner's pid.
@@ -692,8 +691,8 @@ impl Cache {
         Some((dir, manifest))
     }
 
-    /// The pristine case file and the time zone it was ingested under, of an intact entry.
-    fn read_case(&self, entry: &Path, key: &str) -> Option<(PathBuf, String)> {
+    /// The pristine case file of an intact entry.
+    fn read_case(&self, entry: &Path, key: &str) -> Option<PathBuf> {
         let d = self.read_done(entry, key)?;
         let file = entry.join("case.duckdb");
         let want = d.case_file.as_ref()?;
@@ -708,7 +707,7 @@ impl Cache {
             return None;
         }
         self.mark_verified(entry);
-        Some((file, d.time_zone.clone()?))
+        Some(file)
     }
 
     /// Publish `tmp` as `entry` with one atomic rename. A concurrent builder that won the race
@@ -821,7 +820,6 @@ impl Cache {
             manifest_sha256: Some(sha_hex(&[text.as_bytes()])),
             tree_files: Some(files),
             case_file: None,
-            time_zone: None,
         };
         io(
             &tmp,
@@ -924,11 +922,6 @@ impl Cache {
                 .map_err(|e| Error::Core(e.to_string()))?;
             detect_into(&mut case, &tree.manifest, &set);
         }
-        // The session time zone an in-process ingest ends up with (ICU is loaded by profiling).
-        let time_zone: String = case
-            .conn()
-            .query_row("SELECT current_setting('TimeZone')", [], |r| r.get(0))
-            .map_err(|e| Error::Core(e.to_string()))?;
         case.conn()
             .execute_batch("CHECKPOINT")
             .map_err(|e| Error::Core(e.to_string()))?;
@@ -942,7 +935,6 @@ impl Cache {
                 file_sig(&file, true)
                     .ok_or_else(|| Error::Invalid(format!("cannot read {}", file.display())))?,
             ),
-            time_zone: Some(time_zone),
         };
         io(
             &tmp,
@@ -953,8 +945,7 @@ impl Cache {
     }
 
     /// The test's own copy of a pristine case file, in a directory that goes with the `Case`.
-    fn copy_case(&self, tree: CachedTree, pristine: (PathBuf, String)) -> Result<CachedCase> {
-        let (pristine, time_zone) = pristine;
+    fn copy_case(&self, tree: CachedTree, pristine: PathBuf) -> Result<CachedCase> {
         let run = self.root.join("runs").join(unique("case"));
         io(&run, std::fs::create_dir_all(&run))?;
         let scratch = Scratch(run.clone());
@@ -965,16 +956,6 @@ impl Cache {
             .map_err(|e| Error::Core(e.to_string()))?
             .with_scratch_dir(run);
         std::mem::forget(scratch);
-        // A case ingested in this process has loaded DuckDB's ICU extension by the time it is
-        // profiled, which sets the session time zone to the machine's; a freshly opened file has
-        // not, and would render `TIMESTAMPTZ` text in UTC. Set the zone the build ingested under
-        // (the machine's, and part of the key) explicitly.
-        case.conn()
-            .execute_batch(&format!(
-                "SET TimeZone = '{}'",
-                time_zone.replace('\'', "''")
-            ))
-            .map_err(|e| Error::Core(e.to_string()))?;
         Ok(CachedCase { tree, case })
     }
 }
