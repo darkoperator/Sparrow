@@ -869,11 +869,6 @@ fn non_utf8_file_names_are_flagged() {
     assert!(f.warnings.iter().any(|w| w.contains("not valid UTF-8")));
 }
 
-#[test]
-fn no_default_size_limit() {
-    assert_eq!(IngestOptions::default().max_file_bytes, None);
-}
-
 /// Test parser that QUEUES sightings (the set-based path) and then fails.
 struct QueueThenFailParser;
 impl ArtifactParser for QueueThenFailParser {

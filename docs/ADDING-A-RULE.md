@@ -54,6 +54,6 @@ scripts/test-summary.sh -p sparrow-synth --test coverage
 scripts/test-summary.sh -p sparrow-synth --test detect_stable
 ```
 
-Then run the full suite once before committing: `scripts/test-summary.sh --workspace`.
+Then run the full suite once before committing: `scripts/test-summary.sh --workspace`. It takes about 20 minutes, so run it in the background and wait for the completion notice (or for the `<log>.done` file).
 
 Done when: the full suite has 0 failures and `sparrow rules lint` reports 0 errors.
