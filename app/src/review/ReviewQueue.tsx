@@ -1,6 +1,6 @@
 // The review queue: the agent's pending decisions (grouped by account) and imported proposals. Accept and discard go
 // through the backend, which checks the decision seq we show; after any write the queue is reloaded.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   isCmdError,
   proposalAccept,
@@ -11,9 +11,9 @@ import {
   type Proposal,
   type QueueItem,
 } from "../api";
-import { useFocusAnalyst, useOnDataChanged, useRefreshBadges, useWriteBlocked } from "../shell/nav";
+import { useOnDataChanged, useRefreshBadges, useWriteBlocked } from "../shell/nav";
 import { displaySafe } from "../text";
-import FindingDetail from "./FindingDetail";
+import BlockedNote from "./BlockedNote";
 import QueueItemDetail, { findingIdOf } from "./QueueItemDetail";
 import QueueItemRow, { identity, itemKey, itemTitle } from "./QueueItemRow";
 import "./review.css";
@@ -58,9 +58,23 @@ interface Props {
   onClearFilter?: () => void;
   /** Select the queue item about this finding (a request from elsewhere, e.g. the events chart); `nonce` is new per request. */
   focusFinding?: { id: string; nonce: number } | null;
+  /** The finding asked for has no pending decision or proposal. */
+  onNotQueued?: (findingId: string) => void;
+  /** The queue came up empty (called once, for the first load, unless a finding was asked for). */
+  onNothing?: () => void;
+  /** The switch between the queue and the findings. */
+  views?: ReactNode;
 }
 
-export default function ReviewQueue({ canWrite, accountFilter = null, onClearFilter, focusFinding = null }: Props) {
+export default function ReviewQueue({
+  canWrite,
+  accountFilter = null,
+  onClearFilter,
+  focusFinding = null,
+  onNotQueued,
+  onNothing,
+  views,
+}: Props) {
   const [all, setItems] = useState<QueueItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -73,20 +87,16 @@ export default function ReviewQueue({ canWrite, accountFilter = null, onClearFil
   // Why Accept and Discard are off (a read-only case, or no analyst name): on the buttons and under them.
   const writeBlocked = useWriteBlocked();
   const blocked = canWrite ? null : (writeBlocked ?? "Changes are not possible in this case now");
-  const focusAnalyst = useFocusAnalyst();
   const setBusy = useCallback((v: boolean) => {
     busy.current = v;
     setWorking(v);
   }, []);
   const itemsRef = useRef<QueueItem[]>([]);
   const selectedRef = useRef<string | null>(null);
-  // A finding shown on request that has no queue item (already decided): read-only, nothing to accept or discard.
-  const [standalone, setStandalone] = useState<string | null>(null);
 
   const select = useCallback((key: string | null) => {
     selectedRef.current = key;
     setSelected(key);
-    setStandalone(null);
     setComment("");
   }, []);
 
@@ -147,24 +157,33 @@ export default function ReviewQueue({ canWrite, accountFilter = null, onClearFil
 
   const current = flat.find((q) => identity(q) === selected) ?? null;
 
-  // A request to show one finding, once the queue is loaded: select its item, or say it is not waiting for review.
+  // A request to show one finding, once the queue is loaded: select its item, or hand it back when it has none.
   const handled = useRef<number | null>(null);
   useEffect(() => {
     if (!focusFinding || !loaded || handled.current === focusFinding.nonce) return;
     handled.current = focusFinding.nonce;
-    const hit = flat.find((q) => findingIdOf(q) === focusFinding.id);
+    const about = (q: QueueItem) => findingIdOf(q) === focusFinding.id;
+    const shown = flat.find(about);
+    // The account filter may hide it (proposals have no account here): the filter gives way to the request.
+    const hit = shown ?? (onClearFilter ? all.find(about) : undefined);
     // Applied just after this effect, as a reaction to the request rather than part of rendering it.
     queueMicrotask(() => {
       if (hit) {
+        if (!shown) onClearFilter?.();
         select(identity(hit));
         setNotice(null);
       } else {
-        select(null);
-        setStandalone(focusFinding.id);
-        setNotice({ kind: "info", text: `Finding ${focusFinding.id} is not waiting for review: it has no pending decision or proposal. Shown read-only.` });
+        onNotQueued?.(focusFinding.id);
       }
     });
-  }, [focusFinding, loaded, flat, select]);
+  }, [focusFinding, loaded, flat, all, select, onNotQueued, onClearFilter]);
+
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (!loaded || greeted.current) return;
+    greeted.current = true;
+    if (flat.length === 0 && !focusFinding) onNothing?.();
+  }, [loaded, flat, focusFinding, onNothing]);
 
   const refreshBadges = useRefreshBadges();
   const act = useCallback(
@@ -263,6 +282,7 @@ export default function ReviewQueue({ canWrite, accountFilter = null, onClearFil
           <h2>Review queue</h2>
           {loaded && <span className="rq-count">{`${items.length} pending`}</span>}
         </div>
+        {views}
         {accountFilter !== null && (
           <div className="filter-chip">
             <span title={`Account: ${displaySafe(accountFilter)} (${items.length} of ${all.length})`}>
@@ -345,23 +365,9 @@ export default function ReviewQueue({ canWrite, accountFilter = null, onClearFil
                 </button>
               </div>
             </div>
-            {blocked !== null && (
-              <p className="rq-blocked" role="note">
-                {displaySafe(blocked)}
-                {focusAnalyst && (
-                  <>
-                    {" "}
-                    <button type="button" className="link" onClick={focusAnalyst}>
-                      Enter the name
-                    </button>
-                  </>
-                )}
-              </p>
-            )}
+            <BlockedNote reason={blocked} />
             <QueueItemDetail item={current} />
           </>
-        ) : standalone !== null ? (
-          <FindingDetail findingId={standalone} />
         ) : (
           <p className="rq-empty">Select an item (j/k), then a to accept or d to discard.</p>
         )}

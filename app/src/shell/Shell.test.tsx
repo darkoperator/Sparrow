@@ -33,7 +33,7 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   save: (...a: unknown[]) => dialogSave(...a),
 }));
 // The review screen has its own tests; here it only has to know whether writes are enabled.
-vi.mock("../review/ReviewQueue", () => ({
+vi.mock("../review/Review", () => ({
   default: ({
     canWrite,
     accountFilter,

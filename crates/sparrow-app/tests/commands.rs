@@ -1,8 +1,8 @@
 //! Command functions on a synthetic case, without a window.
 
 use sparrow_app::cmd::review::{
-    QueueItem, finding_detail, proposal_accept, proposal_discard, review_accept, review_discard,
-    review_queue,
+    QueueItem, finding_detail, finding_set_status, findings_list, proposal_accept,
+    proposal_discard, review_accept, review_discard, review_queue,
 };
 use sparrow_app::settings::{self, Settings, record_recent, settings_get, settings_set_analyst};
 use sparrow_app::state::{AppState, analyst, case_close, case_open};
@@ -754,6 +754,83 @@ fn proposals_accept_and_discard_as_the_analyst() {
     assert_eq!(e.kind, "decision", "{e:?}");
     let e = proposal_accept(&state, &s.bundle_sha256, "finding:nope").unwrap_err();
     assert_eq!(e.kind, "not_found", "{e:?}");
+}
+
+#[test]
+fn an_analyst_decides_a_finding_and_a_reviewed_only_report_lists_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (state, s) = open_seeded(tmp.path());
+    let all = findings_list(&state, None).unwrap();
+    let open = all
+        .iter()
+        .find(|f| f.status == "new" && f.review_state.is_none() && f.actor_upn.is_some())
+        .expect("a finding nobody has decided")
+        .clone();
+
+    // One account's findings, whatever the case of its name.
+    let upn = open.actor_upn.clone().unwrap();
+    let mine = findings_list(&state, Some(&upn.to_uppercase())).unwrap();
+    assert!(mine.iter().any(|f| f.finding_id == open.finding_id));
+    assert!(
+        mine.iter()
+            .all(|f| f.actor_upn.as_deref() == Some(upn.as_str()))
+    );
+
+    // A closing status needs a reason, and an unknown one is refused: nothing is written.
+    for (status, reason) in [
+        ("confirmed", None),
+        ("benign", Some("  ")),
+        ("closed", Some("x")),
+    ] {
+        let e = finding_set_status(&state, &open.finding_id, status, reason).unwrap_err();
+        assert_eq!(e.kind, "decision", "{status}: {e:?}");
+    }
+    assert_eq!(
+        finding_detail(&state, &open.finding_id)
+            .unwrap()
+            .finding
+            .status,
+        "new"
+    );
+
+    let a = finding_set_status(
+        &state,
+        &open.finding_id,
+        "confirmed",
+        Some("the attacker's address"),
+    )
+    .unwrap();
+    assert_eq!(
+        (a.actor.as_str(), a.action.as_str(), a.reason.as_deref()),
+        (
+            "analyst:carlos",
+            "set_status",
+            Some("the attacker's address")
+        )
+    );
+    assert_eq!(
+        review_state(&state, "findings", "finding_id", &open.finding_id),
+        ("accepted".into(), Some("analyst:carlos".into()))
+    );
+    let out = tmp.path().join("decided.md");
+    export_report(&state, &out, true).unwrap();
+    let md = std::fs::read_to_string(&out).unwrap();
+    assert!(
+        md.contains(&format!("Finding `{}`", open.finding_id)),
+        "{md}"
+    );
+    assert!(md.contains("the attacker's address"), "{md}");
+
+    // Reopened, it leaves the report.
+    finding_set_status(&state, &open.finding_id, "new", None).unwrap();
+    export_report(&state, &out, true).unwrap();
+    let md = std::fs::read_to_string(&out).unwrap();
+    assert!(!md.contains(&format!("Finding `{}`", open.finding_id)));
+
+    // An agent's decision waits for its review: it is never written over.
+    let e = finding_set_status(&state, &s.finding, "benign", Some("mine")).unwrap_err();
+    assert_eq!(e.kind, "decision", "{e:?}");
+    assert!(e.message.contains("accept or discard it first"), "{e:?}");
 }
 
 #[test]

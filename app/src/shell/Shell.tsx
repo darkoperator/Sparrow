@@ -23,7 +23,7 @@ import {
 import Highlights from "../highlights/Highlights";
 import { HighlightsError, HighlightsProvider } from "../highlights/useHighlights";
 import Tables, { type TableRequest } from "../tables/Tables";
-import ReviewQueue from "../review/ReviewQueue";
+import Review from "../review/Review";
 import { displaySafe } from "../text";
 import Icon, { BrandMark } from "../ui/Icon";
 import AgentChip from "./AgentChip";
@@ -344,10 +344,12 @@ export default function Shell({ screens = {}, entityTab, accessTab }: ShellProps
   const show = (t: FixedTab | OpenTab) => setTabs(showTab(tabs, t));
   const showAccount = (upn: string) => {
     setAccountFilter(upn);
+    setFindingReq(null);
     show("review");
   };
   const showQueue = () => {
     setAccountFilter(null);
+    setFindingReq(null);
     show("review");
   };
   // An entity tab by its value (as before Access tabs existed), an Access tab by its name.
@@ -389,7 +391,7 @@ export default function Shell({ screens = {}, entityTab, accessTab }: ShellProps
   const body = (() => {
     if (screen === "review") {
       return (
-        <ReviewQueue
+        <Review
           canWrite={canWrite}
           accountFilter={accountFilter}
           onClearFilter={() => setAccountFilter(null)}

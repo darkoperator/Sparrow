@@ -1,6 +1,7 @@
 // DEV ONLY: a fake backend so the UI can be inspected in a plain browser (`npm run dev:mock`). Loaded by a dynamic
 // import behind `MOCK_BACKEND`, so a production build holds none of it. All data is synthetic.
 import type {
+  FindingRow,
   AgentActivity,
   AuditEntry,
   CaseChanged,
@@ -52,6 +53,17 @@ const geoipStatus = () =>
 let info: CaseInfo | null = null;
 let queue: QueueItem[] = fx.queue();
 let timeline: TimelineEntry[] = makeTimeline();
+// The recorded finding (its agent decision is in the queue) and some that nobody has decided.
+let findings: FindingRow[] = (() => {
+  const f = fx.findingDetail().finding;
+  const undecided = { status: "new", disposition_reason: null, decided_by: null, decided_at: null, on_behalf_of: null, review_state: null };
+  return [
+    f,
+    { ...f, ...undecided, finding_id: "mock-finding-1", severity: "high", title: "Sign-in from a hosting provider, then a new MFA method" },
+    { ...f, ...undecided, finding_id: "mock-finding-2", severity: "medium", title: "Mass download from SharePoint" },
+    { ...f, ...undecided, finding_id: "mock-finding-3", severity: "low", title: "Inbox rule <b>moves</b> newsletters", actor_upn: "harper.quinn@contoso.example" },
+  ];
+})();
 const audit: AuditEntry[] = [];
 let importedBundle = false;
 const highlights = new Map<string, HighlightSet[]>();
@@ -437,15 +449,40 @@ const handlers: Record<string, (a: Args) => unknown> = {
     const d = fx.findingDetail();
     const id = str(a, "findingId");
     d.finding.finding_id = id || d.finding.finding_id;
+    const known = findings.find((f) => f.finding_id === id);
+    if (known) d.finding = known;
     d.audit = [...d.audit, ...audit.filter((e) => e.object_id === id)];
     return d;
   },
+  findings_list: (a) => {
+    const account = str(a, "account").toLowerCase();
+    return findings.filter((f) => account === "" || f.actor_upn?.toLowerCase() === account);
+  },
+  finding_set_status: (a) => {
+    const id = str(a, "findingId");
+    const status = str(a, "status");
+    const reason = str(a, "reason").trim();
+    const at = findings.findIndex((f) => f.finding_id === id);
+    if (at < 0) fail("decision", `unknown finding ${id}`);
+    if (findings[at].review_state === "pending_review") fail("decision", `finding ${id} has a pending agent decision; accept or discard it first`);
+    if (["confirmed", "false_positive", "benign"].includes(status) && reason === "") fail("decision", `a reason is required to set ${status}`);
+    const who = `analyst:${settings.analyst ?? "unknown"}`;
+    const now = new Date().toISOString();
+    findings = findings.map((f, i) =>
+      i === at
+        ? { ...f, status, disposition_reason: reason || null, decided_by: who, decided_at: now, review_state: "accepted", reviewed_by: who, reviewed_at: now }
+        : f,
+    );
+    return auditEntry("set_status", "finding", id, reason || null);
+  },
   review_accept: (a) => {
     removeFromQueue((q) => q.source === "decision" && q.object_type === str(a, "objectType") && q.object_id === str(a, "objectId") && q.decision_seq === a?.decisionSeq, "that decision");
+    findings = findings.map((f) => (str(a, "objectType") === "finding" && f.finding_id === str(a, "objectId") ? { ...f, review_state: "accepted", reviewed_by: `analyst:${settings.analyst ?? "unknown"}` } : f));
     return auditEntry("review_accept", str(a, "objectType"), str(a, "objectId"), str(a, "comment") || null);
   },
   review_discard: (a) => {
     removeFromQueue((q) => q.source === "decision" && q.object_type === str(a, "objectType") && q.object_id === str(a, "objectId") && q.decision_seq === a?.decisionSeq, "that decision");
+    findings = findings.map((f) => (str(a, "objectType") === "finding" && f.finding_id === str(a, "objectId") ? { ...f, status: "new", review_state: "discarded" } : f));
     return auditEntry("review_discard", str(a, "objectType"), str(a, "objectId"), str(a, "comment") || null);
   },
   proposal_accept: (a) => {

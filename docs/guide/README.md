@@ -4,7 +4,7 @@ This guide follows one business email compromise from the collector's files to t
 alone in the review app, or with an AI agent doing part of the digging while you decide what stands.
 
 1. [Import the evidence](1-import.md)
-2. [Investigate in the app](2-investigate.md): find the account, narrow the events, flag, tag, note, pivot
+2. [Investigate in the app](2-investigate.md): find the account, narrow the events, flag, tag, note, pivot, decide
 3. [Work with an AI agent](3-work-with-an-agent.md): what to ask, and how to review what it did
 4. [Finish the case](4-report.md): verify the timeline, export, share
 

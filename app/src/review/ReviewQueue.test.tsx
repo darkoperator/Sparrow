@@ -177,38 +177,19 @@ describe("ReviewQueue", () => {
     expect(screen.getByTestId("history")).toHaveTextContent("set_status");
   });
 
-  it("a request to show a finding selects its item, or says it is not waiting for review", async () => {
+  it("a request to show a finding selects its item, or hands back one that is not in the queue, once per request", async () => {
     m.queue.mockImplementation(async () => queue);
-    const view = render(<ReviewQueue canWrite focusFinding={{ id: FINDING_ID, nonce: 1 }} />);
+    const onNotQueued = vi.fn();
+    const at = (id: string, nonce: number) => <ReviewQueue canWrite focusFinding={{ id, nonce }} onNotQueued={onNotQueued} />;
+    const view = render(at(FINDING_ID, 1));
     await waitFor(() => expect(screen.getByTestId(FINDING)).toHaveAttribute("aria-selected", "true"));
-    expect(m.detail).toHaveBeenCalledWith(FINDING_ID);
-    // A finding with no pending item: nothing is selected and the queue says why.
-    view.rerender(<ReviewQueue canWrite focusFinding={{ id: "no-such-finding", nonce: 2 }} />);
-    expect(await screen.findByText(/Finding no-such-finding is not waiting for review/)).toHaveAttribute("role", "status");
-    // The same request again (same nonce) does not fire twice.
-    view.rerender(<ReviewQueue canWrite focusFinding={{ id: "no-such-finding", nonce: 2 }} />);
-    expect(screen.getAllByText(/is not waiting for review/)).toHaveLength(1);
-    // The proposal's finding is found too.
-    view.rerender(<ReviewQueue canWrite focusFinding={{ id: "20309ce49aeb83a9", nonce: 3 }} />);
+    expect(onNotQueued).not.toHaveBeenCalled();
+    view.rerender(at("no-such-finding", 2));
+    await waitFor(() => expect(onNotQueued).toHaveBeenCalledExactlyOnceWith("no-such-finding"));
+    view.rerender(at("no-such-finding", 2));
+    expect(onNotQueued).toHaveBeenCalledTimes(1);
+    view.rerender(at("20309ce49aeb83a9", 3));
     await waitFor(() => expect(screen.getByTestId(PROP_A)).toHaveAttribute("aria-selected", "true"));
-  });
-
-  it("a requested finding that is not in the queue (decided) is shown read-only in the detail pane", async () => {
-    m.queue.mockImplementation(async () => queue);
-    const user = userEvent.setup();
-    const view = render(<ReviewQueue canWrite focusFinding={{ id: "decided-finding", nonce: 1 }} />);
-    await waitFor(() => expect(m.detail).toHaveBeenCalledWith("decided-finding"));
-    // The same finding detail as for a queue item (its guidance and recorded evidence), with nothing to accept or discard.
-    expect(await screen.findByText(/is how a BEC actor hides replies/)).toBeInTheDocument();
-    expect(screen.getAllByText("inbox_rules")).toHaveLength(4);
-    expect(screen.getByText(/Finding decided-finding is not waiting for review.*Shown read-only/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Select an item/)).not.toBeInTheDocument();
-    // Choosing a queue item takes the pane over, with its actions.
-    await user.click(screen.getByTestId(PROP_A));
-    expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
-    view.unmount();
   });
 
   it("evidence_text_is_rendered_literally", async () => {

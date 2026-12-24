@@ -9,8 +9,8 @@
 **Accounts** lists every account with findings, worst first. Bryce Jacoby has 26, across every stage from a suspicious
 sign-in to sending mail, and the first suspicious moment is 21 August at 09:12 UTC. That matches the customer's date.
 
-- The small icon beside a name opens that **account's tab**. Clicking the name itself goes to Review, filtered to
-  that account, which stays empty until an agent has done some work.
+- The small icon beside a name opens that **account's tab**. Clicking the name itself opens **Review** for that
+  account: its findings, ready for [your decision](#decide-each-finding), or first the agent decisions waiting for you.
 - The addresses on the right are leads, with the reason in brackets. `acts_without_signin` is worth remembering: the
   account did things from that address but never signed in from it.
 - A finding is a lead, not a verdict. Six accounts here are marked high, and not all of them are compromised.
@@ -83,6 +83,21 @@ A what-if is only a preview. When you are satisfied, flag the address in Events 
 The notes under the tiles list what Microsoft doesn't log, such as attachments opened in Outlook. Carry those limits into
 your report.
 
+## Decide each finding
+
+![Review, Findings: the undecided findings of one account, with a reason and the decision buttons](images/findings.webp)
+
+Open **Review** and choose **Findings**. Undecided findings come first, worst first. Pick one, read its facts, evidence
+and guidance, write what convinced you in **Reason**, then choose:
+
+- **Confirm**: it happened and it is hostile. Only confirmed findings go in the report, with your reason.
+- **Benign**: it happened and it is legitimate, such as a rule the user made.
+- **False positive**: the rule is wrong here.
+- **Needs more data**: you can't tell yet. It stays in the undecided list.
+
+After you close a finding, Sparrow moves to the next one. **Reopen** undoes a decision; the history keeps both. If an
+agent has already decided a finding, accept or discard that first: Sparrow never writes over it.
+
 ## Ask your own questions in SQL
 
 ![The SQL screen: a built-in query listing inbox rules that hide or forward mail](images/sql.webp)
@@ -103,7 +118,5 @@ the case. Save your own in a notebook for the case with **Save as…**. A `[name
   12:27 in `mailbox_audit`. It is one message. That mailbox audit export carries times without a zone, and here they are
   the collecting computer's local time. Trust the `ual` time, and compare message ids before you count two.
 - **No event is not the same as no activity.** Check the coverage box on the account's tab first.
-- **You can't mark a finding confirmed in the app yourself.** Your conclusions live in flags, notes and the timeline.
-  An agent can propose a finding's status, and you accept or discard it.
 
 Next: [Work with an AI agent](3-work-with-an-agent.md)

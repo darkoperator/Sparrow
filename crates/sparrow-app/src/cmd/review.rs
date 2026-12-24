@@ -1,12 +1,14 @@
-//! The review queue: pending agent decisions and open imported proposals, reviewed as the analyst.
+//! The review queue (pending agent decisions and open imported proposals, reviewed as the analyst) and the findings
+//! with the analyst's own decision on them.
 
 use crate::error::CmdResult;
 use crate::state::{AppState, analyst, with_case, with_writable};
 use serde::Serialize;
 use sparrow_core::case::audit::AuditEntry;
-use sparrow_core::case::read::{self, FindingDetail};
+use sparrow_core::case::read::{self, FindingDetail, FindingFilter, FindingRow};
 use sparrow_core::case::review::{self, PendingDecision};
 use sparrow_core::case::share::{self, Proposal};
+use sparrow_core::case::write::{self, FindingStatus};
 
 /// One row of the queue, tagged `source: decision | proposal` over core's own shape.
 #[derive(Debug, Clone, Serialize)]
@@ -37,6 +39,41 @@ pub fn finding_detail(state: &AppState, finding_id: &str) -> CmdResult<FindingDe
             open.case.conn(),
             finding_id,
             &open.rules,
+        )?)
+    })
+}
+
+/// Every finding, or one account's: severity first, then the latest. Never capped: a finding left out could not be
+/// decided.
+pub fn findings_list(state: &AppState, account: Option<&str>) -> CmdResult<Vec<FindingRow>> {
+    let ticket = state.ticket();
+    let filter = FindingFilter {
+        user: account.map(str::to_string),
+        ..FindingFilter::default()
+    };
+    with_case(state, ticket, |open| {
+        Ok(read::finding_list(open.case.conn(), &filter)?)
+    })
+}
+
+/// The analyst's own decision on a finding, reviewed as made. Core requires a reason to close one and refuses to
+/// write over an agent's decision nobody has reviewed.
+pub fn finding_set_status(
+    state: &AppState,
+    finding_id: &str,
+    status: &str,
+    reason: Option<&str>,
+) -> CmdResult<AuditEntry> {
+    let ticket = state.ticket();
+    let status = FindingStatus::parse(status)?;
+    with_writable(state, ticket, |open| {
+        let actor = analyst(state)?.as_actor();
+        Ok(write::set_finding_status(
+            open.case.conn(),
+            &actor,
+            finding_id,
+            status,
+            reason,
         )?)
     })
 }
@@ -125,7 +162,7 @@ pub mod commands {
     use crate::error::CmdResult;
     use crate::state::AppState;
     use sparrow_core::case::audit::AuditEntry;
-    use sparrow_core::case::read::FindingDetail;
+    use sparrow_core::case::read::{FindingDetail, FindingRow};
     use tauri::State;
 
     #[tauri::command(async)]
@@ -139,6 +176,24 @@ pub mod commands {
         finding_id: String,
     ) -> CmdResult<FindingDetail> {
         super::finding_detail(&state, &finding_id)
+    }
+
+    #[tauri::command(async)]
+    pub fn findings_list(
+        state: State<'_, AppState>,
+        account: Option<String>,
+    ) -> CmdResult<Vec<FindingRow>> {
+        super::findings_list(&state, account.as_deref())
+    }
+
+    #[tauri::command(async)]
+    pub fn finding_set_status(
+        state: State<'_, AppState>,
+        finding_id: String,
+        status: String,
+        reason: Option<String>,
+    ) -> CmdResult<AuditEntry> {
+        super::finding_set_status(&state, &finding_id, &status, reason.as_deref())
     }
 
     #[tauri::command(async)]

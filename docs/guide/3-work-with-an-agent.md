@@ -69,7 +69,7 @@ Review is not the only one:
 
 | What the agent did | Where you decide |
 | --- | --- |
-| Finding status, indicator, timeline entry | **Review**: Accept or Discard |
+| Finding status, indicator, timeline entry | **Review**, **To review**: Accept or Discard |
 | Flag or tag on events | **Events**: set the "All events" list to **Unreviewed agent marks**, tick the rows, **Confirm AI marks** |
 | Timeline entry, after you accept it | **Timeline**: **Verify** ([next chapter](4-report.md)) |
 
