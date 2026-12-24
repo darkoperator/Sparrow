@@ -29,6 +29,7 @@ STILLS = {
     "column-filter": ("colfilter", None),
     "ip-tab": ("ip-tab", None),
     "access": ("access-final", None),
+    "findings": ("findings-1", None),
     "sql": ("sql", None),
     "review": ("review-2", None),
     "review-discard": ("review-4-discard", None),

@@ -17,7 +17,7 @@ status, so a **Proposed** one stays proposed: accepting says the decision was so
 
 ## Check before you export
 
-- **Review** has no number beside it.
+- **Review** has no number beside it, and **Findings** lists nothing under Undecided that belongs in the report.
 - In Events, **Unreviewed agent marks** shows nothing.
 - Every attacker address on the case is flagged, including those that never signed in.
 - **Access** has no "waiting for review" message and no what-if.
@@ -41,8 +41,8 @@ report that leaves your team.
 The report includes the head hash of the case's decision history. Keep it somewhere outside the case: it is how you show
 later that nothing was changed.
 
-The report lists only findings with the status *confirmed*. If you worked without an agent, that section is empty, even
-with **Reviewed only** unticked, and your timeline and notes carry the conclusions.
+The report lists only findings with the status *confirmed*: the ones [you confirmed](2-investigate.md#decide-each-finding)
+and the agent's that you accepted. The rest stay in the case.
 
 ## Hand over to another analyst
 

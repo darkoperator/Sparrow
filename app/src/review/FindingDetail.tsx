@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { findingDetail, isCmdError, type FindingDetail as Detail } from "../api";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { findingDetail, isCmdError, type FindingDetail as Detail, type FindingRow } from "../api";
 import Grid from "../grid/Grid";
 import { useNav } from "../shell/nav";
 import { useColumnView, ViewNote, type ViewColumn } from "../grid/columnView";
@@ -15,7 +15,17 @@ const EVIDENCE_COLUMNS = ["time", "table", "key", "role", "summary", "context"];
 const EVIDENCE_VIEW: ViewColumn<unknown[]>[] = EVIDENCE_COLUMNS.map((id, i) => ({ id, label: id, value: (r) => r[i] }));
 
 /** One finding in full: evidence rows, facts, rule guidance, notes and the audit history. All text is shown as text. */
-export default function FindingDetail({ findingId }: { findingId: string }) {
+export default function FindingDetail({
+  findingId,
+  version = 0,
+  head,
+}: {
+  findingId: string;
+  /** Changes when the case was written to: the finding is read again, and stays on screen until the answer. */
+  version?: number;
+  /** What to show above it, about the finding as read. */
+  head?: (finding: FindingRow) => ReactNode;
+}) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const nav = useNav();
@@ -37,7 +47,7 @@ export default function FindingDetail({ findingId }: { findingId: string }) {
     return () => {
       current = false;
     };
-  }, [findingId]);
+  }, [findingId, version]);
 
   const rows = useMemo(
     () =>
@@ -55,10 +65,12 @@ export default function FindingDetail({ findingId }: { findingId: string }) {
   const evidence = useColumnView(rows, EVIDENCE_VIEW);
 
   if (error) return <div role="alert">{displaySafe(error)}</div>;
-  if (!detail) return <p>Loading…</p>;
+  // Never another finding's detail under the one just chosen: its buttons would act on the wrong one.
+  if (!detail || (head && detail.finding.finding_id !== findingId)) return <p>Loading…</p>;
   const f = detail.finding;
   return (
     <div className="finding-detail">
+      {head?.(f)}
       <p className="meta fd-meta">
         <span className={`pill fd-sev fd-sev-${sevTone(f.severity)}`}>{displaySafe(f.severity)}</span>{" "}
         <span className="mono">

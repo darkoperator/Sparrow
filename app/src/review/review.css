@@ -36,6 +36,11 @@
 .bundles { display: flex; flex-wrap: wrap; gap: 6px; }
 .bundles button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* The switch between the queue and the findings. */
+.rq-views { display: flex; gap: 4px; margin: 0 16px 10px; padding: 3px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); }
+.rq-views button { flex: 1; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; }
+.rq-views button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+
 .queue-list { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--line); }
 .rq-group h3 {
   margin: 0;
@@ -151,7 +156,7 @@ pre.rq-card { font-size: 11px; }
 .diff dt { font-weight: 600; }
 .diff dd { margin: 0; overflow-wrap: anywhere; }
 
-/* Finding detail (inside the queue detail, or alone when a decided finding is shown read-only). */
+/* Finding detail (inside the queue detail, or in the findings view, under the decision bar). */
 .finding-detail { min-width: 0; max-width: 100%; }
 .queue-detail > .finding-detail > .fd-meta:first-child { margin-top: 0; }
 .fd-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 18px 0 0; color: var(--muted); font-size: 11px; opacity: 1; }
@@ -174,3 +179,15 @@ pre.rq-card { font-size: 11px; }
 .fd-notes .pill-ai { padding: 1px 8px; border: 1px dashed var(--ai); border-radius: 999px; font-size: 10px; }
 .fd-history li { color: var(--faint); font-family: var(--font-mono); font-size: 11px; overflow-wrap: anywhere; }
 .fd-history .reason { margin-top: 2px; color: var(--muted); font-family: var(--font-ui); }
+
+/* The analyst's decision, above the finding. */
+.fd-decide { margin: 12px 0 0; }
+.fd-decide .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fd-decide .actions label { display: flex; flex: 1 1 260px; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; }
+.fd-decide .actions input { flex: 1; min-width: 0; height: 30px; }
+.fd-decide .actions .btn { height: 30px; padding: 0 12px; }
+.fd-decide [role="alert"] { margin-top: 8px; font-size: 12px; }
+.fd-decided { margin: 10px 0; color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; }
+.finding-detail > .rq-blocked { margin: 8px 0 0; }
+.rq-more { margin: 10px 16px; }
+.queue-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

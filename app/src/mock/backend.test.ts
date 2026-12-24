@@ -159,6 +159,8 @@ const TABLE: { cmd: string; args?: Obj; check: (r: unknown) => void }[] = [
   { cmd: "case_close", check: (r) => expect(r).toBeNull() },
   { cmd: "review_queue", check: (r) => arrOf(r, ["source"]) },
   { cmd: "finding_detail", args: { findingId: "f1" }, check: (r) => { keys(r, ["finding", "evidence", "analyst_guidance", "notes", "audit"]); arrOf((r as Obj).evidence, ["source_table", "record_key", "role", "event_time", "source_refs", "timeline", "context"]); } },
+  { cmd: "findings_list", args: {}, check: (r) => arrOf(r, ["finding_id", "status", "severity", "title", "review_state"]) },
+  { cmd: "finding_set_status", args: { findingId: "mock-finding-1", status: "benign", reason: "expected" }, check: (r) => keys(r, ["seq", "action"]) },
   { cmd: "review_accept", args: { objectType: "finding", objectId: "1c8b18eff09c880c", decisionSeq: 1, comment: "ok" }, check: (r) => keys(r, AUDIT) },
   { cmd: "review_discard", args: { objectType: "indicator", objectId: "c0138dfabda9ce43", decisionSeq: 2 }, check: (r) => keys(r, AUDIT) },
   { cmd: "proposal_accept", args: { bundleSha256: "BUNDLE", itemKey: "KEY" }, check: (r) => arrOf(r, AUDIT) },

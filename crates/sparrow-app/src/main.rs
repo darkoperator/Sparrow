@@ -70,6 +70,8 @@ fn main() {
             cmd::case::commands::case_collection_status,
             cmd::review::commands::review_queue,
             cmd::review::commands::finding_detail,
+            cmd::review::commands::findings_list,
+            cmd::review::commands::finding_set_status,
             cmd::review::commands::review_accept,
             cmd::review::commands::review_discard,
             cmd::review::commands::proposal_accept,

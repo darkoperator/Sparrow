@@ -221,6 +221,9 @@ export interface Note {
   created_at: string;
 }
 
+/** `sparrow_core::case::write::FindingStatus`. */
+export type FindingStatus = "new" | "in_review" | "confirmed" | "false_positive" | "benign" | "needs_more_data";
+
 /** `read::FindingDetail`; `facts` / `facts_unavailable` are flattened in, at most one present. */
 export interface FindingDetail {
   finding: FindingRow;
@@ -254,6 +257,11 @@ export const caseCollectionStatus = () => call<IncompleteCollection | null>("cas
 
 export const reviewQueue = () => call<QueueItem[]>("review_queue");
 export const findingDetail = (findingId: string) => call<FindingDetail>("finding_detail", { findingId });
+/** Every finding, or one account's: severity first, then the latest. */
+export const findingsList = (account?: string) => call<FindingRow[]>("findings_list", { account });
+/** The analyst's own decision on a finding; confirmed, false_positive and benign need a reason. */
+export const findingSetStatus = (findingId: string, status: FindingStatus, reason?: string) =>
+  call<AuditEntry>("finding_set_status", { findingId, status, reason });
 export const reviewAccept = (objectType: string, objectId: string, decisionSeq: number, comment?: string) =>
   call<AuditEntry>("review_accept", { objectType, objectId, decisionSeq, comment });
 export const reviewDiscard = (objectType: string, objectId: string, decisionSeq: number, comment?: string) =>

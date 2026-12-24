@@ -126,10 +126,6 @@ export default function EntityTab({ entity }: EntityTabProps) {
       (summary) => live() && setData((d) => ({ ...d, summary, error: null })),
       (e: unknown) => live() && setData((d) => ({ ...d, error: errorText(e) })),
     );
-    entityFindings(arg, from, to).then(
-      (findings) => live() && setData((d) => ({ ...d, findings })),
-      (e: unknown) => live() && setData((d) => ({ ...d, error: errorText(e) })),
-    );
     entityCoverage(arg, from, to).then(
       (coverage) => live() && setData((d) => ({ ...d, coverage })),
       (e: unknown) => live() && setData((d) => ({ ...d, error: errorText(e) })),
@@ -141,6 +137,19 @@ export default function EntityTab({ entity }: EntityTabProps) {
       );
     }
   }, [kind, value, from, to, reloadN, dataVersion]);
+
+  // The findings alone also follow every write of the analyst's: a decision in Review changes their status here.
+  const writeTick = useWriteTick();
+  useEffect(() => {
+    let live = true;
+    entityFindings({ kind, value }, from, to).then(
+      (findings) => live && setData((d) => ({ ...d, findings })),
+      (e: unknown) => live && setData((d) => ({ ...d, error: errorText(e) })),
+    );
+    return () => {
+      live = false;
+    };
+  }, [kind, value, from, to, reloadN, dataVersion, writeTick]);
 
   const copy = async () => {
     try {

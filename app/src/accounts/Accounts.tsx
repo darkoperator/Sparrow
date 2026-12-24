@@ -63,7 +63,7 @@ const ACCOUNT_COLUMNS: ViewColumn<AccountRow>[] = [
 
 /**
  * The account roll-up, the analyst's starting point. Clicking an account hands its UPN to the shell, which filters
- * the review queue to it. A roll-up that is not current arrives with warnings: they are shown above the table.
+ * the Review screen to it. A roll-up that is not current arrives with warnings: they are shown above the table.
  */
 export default function Accounts({ onSelect }: { onSelect: (upn: string) => void }) {
   const [page, setPage] = useState<AccountPage | null>(null);
@@ -101,7 +101,7 @@ export default function Accounts({ onSelect }: { onSelect: (upn: string) => void
     <section className="accounts">
       <header className="acc-head">
         <h2>Accounts</h2>
-        <p className="acc-sub">Accounts with findings. Click one to see its items in the review queue.</p>
+        <p className="acc-sub">Accounts with findings. Click one to review its findings.</p>
       </header>
       {error && <div role="alert">{displaySafe(error)}</div>}
       {page && page.warnings.length > 0 && (
@@ -134,7 +134,7 @@ export default function Accounts({ onSelect }: { onSelect: (upn: string) => void
                       <div className="acc-upn-line">
                         <button
                           className="link acc-upn"
-                          title={`${displaySafe(a.upn)} — show this account's items in the review queue`}
+                          title={`${displaySafe(a.upn)} — review this account's findings`}
                           onClick={() => onSelect(a.upn)}
                         >
                           {displaySafe(a.upn)}
