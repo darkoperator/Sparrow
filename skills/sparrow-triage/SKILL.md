@@ -54,11 +54,11 @@ sparrow finding list --case case.duckdb --json
 sparrow finding show --case case.duckdb <ID1> <ID2> <ID3> --json
 ```
 
-4. **Read `facts`** on persistence, consent and MFA findings. `actor_ips[].user_signin_days_before`: days the account
-   signed in from that address earlier IN THE CAPTURE (from `window_start`): 0 = none, null = unknown, never zero.
-   `other_signals`: its other findings. `targets`: every forwarding target, `scope` internal or external,
-   `prior_messages` (null = unknown). Facts are counter-evidence, never verdicts (decide with the `bec-triage` table);
-   `facts_unavailable` means run `sparrow detect`; `analyst_guidance` names the known false positives.
+4. **Read `facts`** on persistence, consent and MFA findings. `actor_ips[].user_signin_days_before`: days in the
+   capture with a sign-in from that address before the event: 0 = none, null = unknown; its own day counts, so check
+   `user_first_signin` (1 may be the attacker, minutes before). `other_signals`: its other findings. `targets`: every
+   forwarding target, `scope` internal or external, `prior_messages` (null = unknown). Counter-evidence, never verdicts
+   (decide with `bec-triage`); `facts_unavailable`: run `sparrow detect`; `analyst_guidance`: known false positives.
 5. **`pivot user` only when the evidence is mixed** (one call; `pivot ip` for an address shared by accounts):
 
 ```bash

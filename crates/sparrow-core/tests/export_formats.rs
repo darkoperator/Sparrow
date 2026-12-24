@@ -1496,9 +1496,10 @@ fn a_persistence_finding_lists_its_facts_in_fixed_sentences() {
         "the Facts list sits under its finding"
     );
     assert!(
-        lines
-            .iter()
-            .any(|l| l.contains("earlier day(s) within the capture") || l.contains("unknown")),
+        lines.iter().any(
+            |l| l.contains("before this event, this user signed in from it on")
+                || l.contains("unknown")
+        ),
         "{lines:?}"
     );
     assert!(

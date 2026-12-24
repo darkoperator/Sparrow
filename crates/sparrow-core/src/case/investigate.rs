@@ -12,6 +12,21 @@ use duckdb::types::Value;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The event categories listed as configuration changes: whatever changes how the mailbox, the account or the tenant is
+/// set up. The category named `config_change` alone would miss inbox rules, forwarding, consent and MFA changes.
+pub const CONFIG_CATEGORIES: &[&str] = &[
+    "mail_rule",
+    "forwarding",
+    "permission",
+    "app_consent",
+    "app_credential",
+    "role_change",
+    "mfa_change",
+    "audit_tamper",
+    "config_change",
+    "device",
+];
+
 /// Mail rows per direction at most.
 pub const MAIL_LIMIT: usize = 200;
 
@@ -262,7 +277,7 @@ pub fn investigate(
 
     let config_changes = events
         .iter()
-        .filter(|e| e.category == "config_change")
+        .filter(|e| CONFIG_CATEGORIES.contains(&e.category.as_str()))
         .map(|e| EventRef {
             row: format!("{}:{}", e.row.0, e.row.1),
             time: Some(e.t),

@@ -155,7 +155,7 @@ fn case() -> Case {
         &Ev {
             ip: Some(ATTACK_IP),
             session: Some(E1),
-            category: "config_change",
+            category: "mail_rule",
             operation: "New-InboxRule",
             ..ev("ual_events", "u4", at(2, 14))
         },
@@ -287,6 +287,66 @@ fn mail_in_includes_the_day_before() {
         .collect();
     assert_eq!(ops, vec!["New-InboxRule"]);
     assert_eq!(inv.config_changes[0].row, "ual_events:u4");
+}
+
+/// Every category that changes how the account or the tenant is set up counts; reading, sending and signing in do not.
+#[test]
+fn config_changes_cover_rules_forwarding_permissions_consent_and_mfa() {
+    let case = Case::in_memory().unwrap();
+    let all = [
+        "auth",
+        "mail_read",
+        "mail_send",
+        "mail_rule",
+        "forwarding",
+        "permission",
+        "app_consent",
+        "app_credential",
+        "role_change",
+        "mfa_change",
+        "file_access",
+        "file_download",
+        "file_share",
+        "lure_staging",
+        "search",
+        "ediscovery",
+        "audit_tamper",
+        "config_change",
+        "device",
+        "mail_flow",
+        "other",
+    ];
+    for (i, category) in all.iter().enumerate() {
+        put(
+            &case,
+            &Ev {
+                category,
+                operation: category,
+                ..ev("ual_events", category, at(2, i as u32))
+            },
+        );
+    }
+    let inv = investigate(case.conn(), JDOE, at(2, 0), at(3, 0)).unwrap();
+    let got: Vec<&str> = inv
+        .config_changes
+        .iter()
+        .map(|c| c.operation.as_str())
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            "mail_rule",
+            "forwarding",
+            "permission",
+            "app_consent",
+            "app_credential",
+            "role_change",
+            "mfa_change",
+            "audit_tamper",
+            "config_change",
+            "device",
+        ]
+    );
 }
 
 #[test]

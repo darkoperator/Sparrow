@@ -80,7 +80,7 @@ _Computed by Sparrow from every finding of the case, whatever its decision: fact
 - Notes:
   - agent note — not reviewed (agent:claude on behalf of analyst:example at 2026-10-02T12:00:12Z): Reviewed the sign-in by hand.
 - Facts:
-  - Address 203.0.113.2 — this user signed in from it on 1 earlier day(s) within the capture (since 2026-08-11). It is in a hosting provider network (Vultr \(The Constant Company\)).
+  - Address 203.0.113.2 — before this event, this user signed in from it on 1 day(s), first at 2026-08-21T09:15:00Z, within the capture (since 2026-08-11). It is in a hosting provider network (Vultr \(The Constant Company\)).
   - Other findings on this account: 25 (SPW-MAIL-003 high, SPW-MAIL-004 high, SPW-HAWK-008 high, SPW-HAWK-009 high, SPW-FILE-003 high, +20 more).
   - Target invoices@exfil-mail.test — external; 0 earlier message(s) with this user.
   - Target kai.ingram@contoso.example — internal; 6 earlier message(s) with this user.
