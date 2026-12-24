@@ -86,12 +86,12 @@ Cut a release in its own worktree, never by switching branches in a shared check
 3. `scripts/cut-release.sh package <version>` commits the release, packages it into `target/release/dist` (the app and the CLI together, because the two refuse to talk across versions, plus a checksum file), and smoke-tests the uploads with `scripts/smoke-test.sh`: checksums, the CLI's version, a synthetic ingest, the installer's contents, and the app starting. Nothing is installed. Builds are unsigned unless the `APPLE_*` variables above are set. On another platform, run `scripts/release.sh --package` from the same commit, then `scripts/smoke-test.sh target/release/dist <version>` (on Windows it reads the installer with `7z` when that is on `PATH`).
 4. Run the publish commands it prints: merge into `main`, tag and push, create the GitHub pre-release from the tag with the notes and every platform's files, and remove the worktree.
 
-The first release with the installers needs a new Install section in its notes (later releases carry it forward through `prepare`). Use this, with the version filled in:
+The first release with the installers needs a new Install section in its notes (later releases carry it forward through `prepare`). Use this, with the version filled in (the macOS text is for a signed and notarized build, so set the three `APPLE_*` variables before `package`). In "What's new", say that `sparrow ingest` no longer downloads a DuckDB extension on first use, so it works offline on a clean machine:
 
 ```markdown
 ## Install
 
-Each platform has one installer for the review app, the `sparrow` CLI and the agent skills. The builds are not code-signed yet, so your system warns you first. `SHA256SUMS-<platform>-<arch>.txt` lets you check each download.
+Each platform has one installer for the review app, the `sparrow` CLI and the agent skills. The macOS builds are signed and notarized by Apple. The Windows builds are not code-signed yet, so Windows warns you first. `SHA256SUMS-<platform>-<arch>.txt` lets you check each download.
 
 If you installed `sparrow` by hand from an earlier release, delete that copy first: run `where sparrow` (Windows) or `which -a sparrow` (macOS) to find it. An older copy found first on your `PATH` would keep running, and the app refuses a CLI from another release.
 
@@ -101,11 +101,11 @@ Run `Sparrow_<version>_x64-setup.exe`. If Windows shows "Windows protected your 
 
 ### macOS (Apple silicon)
 
-Right-click `Sparrow-<version>-macos-arm64.pkg` and choose **Open** (or open it, then choose **Open Anyway** in System Settings > Privacy & Security). It installs `Sparrow.app` in Applications, `sparrow` in `/usr/local/bin`, and the agent skills for your user. To remove Sparrow: `sudo rm -rf /Applications/Sparrow.app /usr/local/bin/sparrow && sudo pkgutil --forget dev.sparrow.review.pkg`. To check a download, run `shasum -a 256 -c SHA256SUMS-macos-arm64.txt` in the download folder.
+Open `Sparrow-<version>-macos-arm64.pkg` and follow the steps; it asks for an administrator password. It installs `Sparrow.app` in Applications, `sparrow` in `/usr/local/bin`, and the agent skills for your user. To remove Sparrow: `sudo rm -rf /Applications/Sparrow.app /usr/local/bin/sparrow && sudo pkgutil --forget dev.sparrow.review.pkg`. To check a download, run `shasum -a 256 -c SHA256SUMS-macos-arm64.txt` in the download folder.
 
 ### CLI only
 
-`sparrow-cli-<version>-<platform>-<arch>` holds just the CLI; put `sparrow` in a folder on your `PATH`, and run `sparrow skills install` for the agent skills.
+`sparrow-cli-<version>-<platform>-<arch>` holds just the CLI; put `sparrow` in a folder on your `PATH`, and run `sparrow skills install` for the agent skills. On macOS the first run may need an internet connection, so the system can check the notarization; the package does not.
 
 ### Linux and Intel Macs
 
