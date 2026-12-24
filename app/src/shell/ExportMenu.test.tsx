@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +14,7 @@ const dialogSave = vi.fn();
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: (...a: unknown[]) => dialogSave(...a) }));
 
 import * as api from "../api";
-import ExportMenu from "./ExportMenu";
+import ExportMenu, { NOTICE_MS } from "./ExportMenu";
 
 beforeEach(() => {
   dialogSave.mockReset();
@@ -90,5 +90,41 @@ describe("ExportMenu", () => {
       `access-${today}.csv`,
       `access-summary-${today}.md`,
     ]);
+  });
+
+  it("a success message closes by itself, or at once with its button", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      dialogSave.mockResolvedValue("/out/report.md");
+      const user = await menu();
+      await user.click(screen.getByRole("button", { name: "Report" }));
+      expect(await screen.findByRole("status")).toHaveTextContent("Report written to /out/report.md");
+      act(() => void vi.advanceTimersByTime(NOTICE_MS + 100));
+      expect(screen.queryByRole("status")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "Export" }));
+      await user.click(screen.getByRole("button", { name: "Report" }));
+      await user.click(await screen.findByRole("button", { name: "Close message" }));
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("an error stays until it is closed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      dialogSave.mockResolvedValue("/nope/report.md");
+      vi.mocked(api.exportReport).mockRejectedValue({ kind: "invalid", message: "the folder /nope does not exist" });
+      const user = await menu();
+      await user.click(screen.getByRole("button", { name: "Report" }));
+      await screen.findByRole("alert");
+      act(() => void vi.advanceTimersByTime(NOTICE_MS * 3));
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Close message" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

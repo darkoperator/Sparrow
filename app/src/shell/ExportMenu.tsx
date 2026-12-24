@@ -1,11 +1,14 @@
 import { save } from "../dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { exportAccessCsv, exportAccessSummary, exportReport, exportTimelineCsv, exportWorkbook, isCmdError } from "../api";
 import { displaySafe } from "../text";
 import Icon from "../ui/Icon";
 
 /** Today as `YYYY-MM-DD` (UTC), for dated default file names. */
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** How long a "written to" message stays; an error stays until it is closed. */
+export const NOTICE_MS = 10_000;
 
 type Notice = { kind: "error" | "info"; text: string };
 
@@ -21,6 +24,12 @@ export default function ExportMenu() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
+  useEffect(() => {
+    if (notice?.kind !== "info") return;
+    const t = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   const run = async (
     what: string,
     defaultPath: string,
@@ -32,9 +41,10 @@ export default function ExportMenu() {
       const path = await save({ defaultPath, filters: [{ name: what, extensions: [ext] }] });
       if (typeof path !== "string") return; // cancelled
       setBusy(true);
+      // The answer, good or bad, takes the menu's place.
+      setOpen(false);
       await write(path);
       setNotice({ kind: "info", text: `${what} written to ${path}` });
-      setOpen(false);
     } catch (e) {
       setNotice({ kind: "error", text: isCmdError(e) ? e.message : String(e) });
     } finally {
@@ -75,8 +85,11 @@ export default function ExportMenu() {
         </span>
       )}
       {notice && (
-        <span role={notice.kind === "error" ? "alert" : "status"} className="export-notice">
-          {displaySafe(notice.text)}
+        <span className="export-notice">
+          <span role={notice.kind === "error" ? "alert" : "status"}>{displaySafe(notice.text)}</span>
+          <button className="btn btn-ghost" aria-label="Close message" onClick={() => setNotice(null)}>
+            <Icon name="x" size={12} />
+          </button>
         </span>
       )}
     </span>

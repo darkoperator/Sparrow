@@ -156,8 +156,9 @@ body:has(.shell) { overflow: hidden; }
 }
 .export-pop label { display: flex; gap: 6px; align-items: center; padding: 2px 2px 4px; color: var(--muted); font-size: 12px; }
 .export-pop button { text-align: left; }
-.export-notice { position: absolute; top: calc(100% + 6px); right: 0; z-index: 14; max-width: 420px; overflow-wrap: anywhere; font-size: 12px; background: var(--card); border-radius: 6px; }
-.export-pop ~ .export-notice { top: calc(100% + 120px); }
+/* As wide as its text: the menu it hangs from is only as wide as its button. */
+.export-notice { position: absolute; top: calc(100% + 6px); right: 0; z-index: 14; display: flex; gap: 4px; align-items: flex-start; width: max-content; max-width: min(560px, 80vw); padding: 4px; overflow-wrap: anywhere; font-size: 12px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: var(--shadow-pop); }
+.export-notice > button { flex: none; }
 
 /* Open case. */
 .open-case { display: flex; justify-content: center; padding: 12vh 16px 16px; min-height: 100vh; box-sizing: border-box; background: var(--surface); }
