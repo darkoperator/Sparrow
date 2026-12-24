@@ -93,15 +93,15 @@ The first release with the installers needs a new Install section in its notes (
 
 Each platform has one installer for the review app, the `sparrow` CLI and the agent skills. The macOS builds are signed and notarized by Apple. The Windows builds are not code-signed yet, so Windows warns you first. `SHA256SUMS-<platform>-<arch>.txt` lets you check each download.
 
-If you installed `sparrow` by hand from an earlier release, delete that copy first: run `where sparrow` (Windows) or `which -a sparrow` (macOS) to find it. An older copy found first on your `PATH` would keep running, and the app refuses a CLI from another release.
+If you installed `sparrow` by hand from an earlier release, delete that copy first: run `where.exe sparrow` (Windows) or `which -a sparrow` (macOS) to find it. An older copy found first on your `PATH` would keep running, and the app refuses a CLI from another release.
 
 ### Windows (x64)
 
-Run `Sparrow_<version>_x64-setup.exe`. If Windows shows "Windows protected your PC", choose **More info > Run anyway**. It installs the app and the CLI for your user, adds the CLI to your `PATH` (open a new terminal to use it), and installs the agent skills. Running a newer installer updates all three. To check a download, run `sha256sum -c SHA256SUMS-windows-x64.txt` from Git Bash in the download folder.
+Run `Sparrow_<version>_x64-setup.exe`. If Windows shows "Windows protected your PC", choose **More info > Run anyway**. It installs the app and the CLI for your user, adds the CLI to your `PATH` (open a new terminal to use it), and installs the agent skills. Running a newer installer updates all three, but keeps any skill you edited; `sparrow skills status` shows which are current. To check a download, run `sha256sum -c SHA256SUMS-windows-x64.txt` from Git Bash in the download folder.
 
 ### macOS (Apple silicon)
 
-Open `Sparrow-<version>-macos-arm64.pkg` and follow the steps; it asks for an administrator password. It installs `Sparrow.app` in Applications, `sparrow` in `/usr/local/bin`, and the agent skills for your user. To remove Sparrow: `sudo rm -rf /Applications/Sparrow.app /usr/local/bin/sparrow && sudo pkgutil --forget dev.sparrow.review.pkg`. To check a download, run `shasum -a 256 -c SHA256SUMS-macos-arm64.txt` in the download folder.
+Open `Sparrow-<version>-macos-arm64.pkg` and follow the steps; it asks for an administrator password. It installs `Sparrow.app` in Applications, `sparrow` in `/usr/local/bin`, and the agent skills for your user. To remove Sparrow: `sudo rm -rf /Applications/Sparrow.app /usr/local/bin/sparrow && sudo pkgutil --forget dev.sparrow.review.pkg`. The agent skills stay in your home folder; `sparrow skills status` lists where, so run it first if you want to delete them too. To check a download, run `shasum -a 256 -c SHA256SUMS-macos-arm64.txt` in the download folder.
 
 ### CLI only
 
