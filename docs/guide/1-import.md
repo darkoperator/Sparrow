@@ -24,9 +24,9 @@ The first time, the app asks for your name. It goes on every decision you make, 
 
 ## Read the result before you move on
 
-![The import result: files, rows per source, and warnings](images/import-result.webp)
+![The import result: files imported and rows per source](images/import-result.webp)
 
-**Errors and warnings** tells you what the case can't show. These are the ones to look for:
+Scroll down: **Errors and warnings** tells you what the case can't show. These are the ones to look for:
 
 - **file is empty: the collector ran and wrote no records**. The question was asked and nothing came back. That is
   different from never having collected it.
