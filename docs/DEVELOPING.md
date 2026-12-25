@@ -60,7 +60,7 @@ Export and availability goldens live under `crates/sparrow-core/tests/golden/`. 
 
 The analyst's review app is a Tauri v2 desktop app: `crates/sparrow-app` is the backend (each command is a plain function over the app state, wrapped by a thin `#[tauri::command]`; all logic stays in `sparrow-core`), and `app/` is the React + TypeScript (Vite) frontend, which only renders and calls commands through `app/src/api.ts`. Untrusted text is rendered as text through `displaySafe` (`app/src/text.ts`, the same rule as the CLI's `display_safe_line`); ESLint fails on `dangerouslySetInnerHTML`.
 
-Prerequisites: Node 22 and npm, plus the platform's Tauri prerequisites (on macOS, the Xcode Command Line Tools; on Windows, the Visual Studio C++ build tools, a Windows SDK and the WebView2 runtime, with Git Bash for `scripts/release.sh`). Dependencies are pinned by `Cargo.lock` and `app/package-lock.json`; install the frontend's from the lockfile:
+Prerequisites: Node (22.22.2 or later in the 22 series, 24.15 or later in the 24 series, or 26 or later) and npm, plus the platform's Tauri prerequisites (on macOS, the Xcode Command Line Tools; on Windows, the Visual Studio C++ build tools, a Windows SDK and the WebView2 runtime, with Git Bash for `scripts/release.sh`). Dependencies are pinned by `Cargo.lock` and `app/package-lock.json`; install the frontend's from the lockfile:
 
 ```bash
 npm --prefix app ci --offline            # or without --offline on a machine with an empty npm cache
