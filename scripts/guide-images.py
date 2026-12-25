@@ -64,7 +64,7 @@ ANIMATIONS = {
         step("shot-open", 2.6, "Choose “New case from a folder…”", click=(697, 177)),
         step("import-2", 4.2, "Check what Sparrow recognised, where the case is saved, and the GeoIP folder", box=(300, 178, 670, 22)),
         step("import-3", 2.6, "The import loads each file, then profiles the case and runs detection"),
-        step("import-4", 3.4, "Read the result: files imported, rows per source, and any warnings"),
+        step("import-4", 3.4, "Read the result: files imported, rows per source, and any warnings below"),
         step("events-1", 4.0, "Open the new case: every event, on one timeline"),
     ]),
     "search-and-flag": ("Narrowing the events to one account and flagging the attacker's address", [
@@ -88,7 +88,7 @@ ANIMATIONS = {
     ]),
     "agent-handoff": ("An agent records its decisions and the analyst reviews them", [
         step(None, 9.0, "The agent works the open case with the CLI. Its decisions are pending review", term=AGENT_TERM),
-        step("review-1", 3.2, "They appear in the app at once, in Review", click=(250, 745)),
+        step("review-1", 3.2, "They appear in the app at once, in Review", click=(250, 790)),
         step("review-2", 4.0, "Read the reason, facts and evidence, then accept or discard", click=(1282, 120)),
         step("review-3", 3.6, "Accepted: the decision is now reviewed, and the next one is up", box=(60, 54, 112, 24)),
     ]),

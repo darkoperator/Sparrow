@@ -55,8 +55,8 @@ While the agent works, its name appears in the header and the count on **Review*
 
 ![Review: the agent's reason, the change it made, and the facts and evidence behind it](images/review.webp)
 
-For each item, read the **Reason**, then check it against the **Facts** and **Evidence** below. **Guidance** says what a
-false alarm looks like for that rule. Then choose **Accept** or **Discard** (keys: `j`/`k` to move, `a`, `d`).
+For a finding, read the **Reason**, then check it against the **Facts** and **Evidence** below. **Guidance** says what a
+false alarm looks like for that rule. For a timeline entry, open its **Evidence**. Then choose **Accept** or **Discard** (keys: `j`/`k` to move, `a`, `d`).
 
 Discarding is normal. Here the agent called Harper's mail forwarding harmless because it goes to a colleague. That is
 probably right, but only Harper can say whether they set it up. Say why in the comment; it goes in the case history.
