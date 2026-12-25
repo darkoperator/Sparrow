@@ -146,3 +146,5 @@ To retake them after a change to the app:
 3. Follow the guide and save a capture at each step under the name in the script. In a debug build the Tauri MCP bridge
    can drive the window and take the captures; the native file dialogs have to be answered by hand.
 4. Run the script, then look at each SVG in a browser.
+
+The script's tests: `python3 -m unittest discover -s scripts/tests` (`python` on Windows).

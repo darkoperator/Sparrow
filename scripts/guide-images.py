@@ -197,6 +197,11 @@ def animation(title, steps, shots, tmp):
     )
 
 
+def write_svg(path: Path, text: str):
+    """`text` to `path` as UTF-8 with LF line endings, so a render on Windows matches one on macOS."""
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -207,7 +212,7 @@ def main():
         webp(png, OUT / f"{name}.webp", crop or whole(png), min(1440, 2 * crop[2]) if crop else 1440, 82)
     with tempfile.TemporaryDirectory() as tmp:
         for name, (title, steps) in ANIMATIONS.items():
-            (OUT / f"{name}.svg").write_text(animation(title, steps, shots, Path(tmp)))
+            write_svg(OUT / f"{name}.svg", animation(title, steps, shots, Path(tmp)))
     for f in sorted(OUT.iterdir()):
         print(f"{f.stat().st_size / 1024:7.0f} KiB  {f.name}")
 
