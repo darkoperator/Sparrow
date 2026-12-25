@@ -29,7 +29,8 @@ beforeEach(() => {
 async function openCase(user: ReturnType<typeof userEvent.setup>) {
   render(<Shell entityTab={(e) => <EntityTab entity={e} />} screens={{ events: () => <EventsView /> }} />);
   await user.click(await screen.findByRole("button", { name: "/synthetic/case.duckdb" }));
-  await screen.findByText("81 of 81 shown");
+  // Loading the case takes over the default 1 s when the whole suite runs on all cores of a Windows machine.
+  await screen.findByText("81 of 81 shown", {}, { timeout: 5000 });
 }
 const analystInput = () => screen.getByLabelText("Analyst name");
 const dataRows = () => screen.getAllByRole("row").slice(1);
